@@ -1,15 +1,40 @@
 \section{Introduction}
 
 \subsection{Background and Motivation}
-\todo{Introduce the selected paper and illustrate the clustering problem with
-a concrete example. Explain why the problem matters and how the resulting
-clusters are used.}
+
+A palette of $k$ colors can compress an image by replacing every pixel
+with its nearest palette color. The $k$-means objective measures the
+resulting distortion in the chosen color space. A poor initial palette
+might give several centers to one shade and leave another shade poorly
+represented. Multi-Swap $k$-Means++ asks how much we can improve the
+starting centers before running Lloyd's refinement~\cite{beretta2023multiswap}.
 
 \subsection{Prior Methods}
-\todo{Discuss at least two prior methods covered in the paper. Explain the
-idea behind each method, the limitation addressed by the paper, and the
-practical consequence of that limitation.}
 
-\subsection{Contributions}
-\todo{Explain the authors' contributions in your own words. Identify which
-claims are theoretical, technical, or experimental.}
+\textbf{Lloyd's algorithm.} Lloyd alternates between assigning points to
+their nearest centers and replacing each nonempty cluster's center with
+its mean~\cite{lloyd1982quantization}. Each update can reduce distortion,
+but the algorithm may settle in a poor solution when the initial centers
+allocate too much capacity to one region.
+
+\textbf{$k$-means++ (KM++).} Arthur and Vassilvitskii sample new centers
+according to the squared distance from the nearest center already chosen
+\cite{arthur2007kmeanspp}. This favors poorly represented regions and
+gives an expected $O(\log k)$ approximation for seeding. Once a center
+has been chosen, the seeding procedure never revisits it.
+
+\textbf{Single-swap local search (SSLS).} Lattanzi and Sohler add the
+best improving exchange for each sampled candidate, obtaining a constant
+approximation in expectation~\cite{lattanzi2019localsearch}. Choo et al.\
+show that a constant approximation holds with high probability using
+fewer local-search steps~\cite{choo2020few}. Checking one incoming center
+at a time limits the moves the search can exploit.
+
+\subsection{Contributions of the Paper}
+
+Beretta et al.\ tighten the single-swap analysis, derive a bound for
+simultaneous swaps, and use candidate averages to reach the $9+\varepsilon$
+threshold previously achieved by the local-search approach of Kanungo
+et al.~\cite{beretta2023multiswap,kanungo2004localsearch}. The experimental
+contribution is an evaluation of greedy center removal, a cheaper
+alternative to enumerating all removal sets.

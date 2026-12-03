@@ -1,29 +1,112 @@
 \section{Method}
 
-\subsection{Notation and Problem Formulation}
-\todo{Define the symbols, inputs, and outputs. If the method solves an
-optimization problem, state its objective, variables, and constraints in
-numbered equations.}
+\subsection{Objective and Candidate Sampling}
 
-\subsection{Architecture and Components}
-\todo{Replace Fig.~\ref{fig:pipeline} with your own drawing of the data flow.
-For each component, explain what it does, why it is needed, how it works
-mathematically, and what each variable means.}
+Let $P=\{x_1,\ldots,x_n\}\subset\mathbb{R}^d$ be the input, where $n$
+is the number of points and $d$ the feature dimension. For a nonempty
+candidate center set $C$, let $D_C(x)$ be the Euclidean distance from
+$x$ to its nearest center in $C$. The objective is
+\begin{equation}
+  \min_{\substack{C\subset\mathbb{R}^d\\ |C|=k}}\ F(C),
+  \qquad F(C)=\sum_{x\in P}D_C(x)^2.
+  \label{eq:objective}
+\end{equation}
+Here $k$ is the requested number of clusters. The output includes $k$
+centers and the assignment of each point to its nearest center. Write
+$C^\star$ for an optimal center set and $\mathrm{OPT}=F(C^\star)$.
 
-\begin{figure}[htbp]
+KM++ draws the first center uniformly from $P$. For each subsequent
+center, it recomputes the weights in~\eqref{eq:d2}. The same distribution
+supplies proposed centers during local search~\cite{beretta2023multiswap}.
+\begin{equation}
+  \Pr(x\mid C)=\frac{D_C(x)^2}{F(C)},\qquad F(C)>0.
+  \label{eq:d2}
+\end{equation}
+The denominator is the total squared distance under the current centers.
+If $F(C)=0$, the objective cannot improve.
+
+\subsection{Exhaustive and Greedy Multi-Swaps}
+
+In each local-search round, propose a set $I$ of $p$ incoming points from
+the $D^2$ distribution, holding the weights fixed within the round. Given
+$S=C\cup I$, choose a removal set $R\subseteq S$ of size $p$ and form the
+trial set $C'=S\setminus R$. A sampled point may itself be removed, so the
+effective swap may change fewer than $p$ centers. Keep $C'$ if
+$F(C')<F(C)$~\cite[Secs.~3 and 5]{beretta2023multiswap}.
+Figure~\ref{fig:pipeline} summarizes the greedy path used in the planned
+reproduction.
+
+\begin{figure}[tbp]
   \centering
-  \begin{tikzpicture}[font=\footnotesize, box/.style={draw, minimum height=7mm}]
-    \node[box] (input) at (0,0) {Input};
-    \node[box] (method) at (2.55,0) {Processing step};
-    \node[box] (output) at (5.1,0) {Output};
-    \draw[->] (input) -- (method);
-    \draw[->] (method) -- (output);
+  \begin{tikzpicture}[
+    font=\footnotesize,
+    node distance=3mm,
+    box/.style={draw, rounded corners=1pt, align=center,
+                minimum width=46mm, minimum height=5.8mm},
+    flow/.style={-{Latex[length=1.8mm]}}
+  ]
+    \node[box] (data) {Scale numeric features};
+    \node[box, below=of data] (seed) {Initialize $k$ centers with KM++};
+    \node[box, below=of seed] (sample) {Propose $p$ points using $D^2$};
+    \node[box, below=of sample] (remove) {Greedily remove $p$ centers};
+    \node[box, below=of remove] (accept) {Keep trial if its cost drops};
+    \node[box, below=of accept] (output) {Return centers or refine with Lloyd};
+    \draw[flow] (data) -- (seed);
+    \draw[flow] (seed) -- (sample);
+    \draw[flow] (sample) -- (remove);
+    \draw[flow] (remove) -- (accept);
+    \draw[flow] (accept) -- (output);
+    \draw[flow] (accept.east) -- ++(4mm,0) |- (sample.east);
   \end{tikzpicture}
-  \caption{Placeholder for the clustering pipeline.}
+  \caption{Workflow for greedy multi-swap seeding and optional Lloyd refinement.
+  The loop runs for the chosen local-search budget.}
   \label{fig:pipeline}
 \end{figure}
 
-\subsection{Theoretical Properties and Complexity}
-\todo{If applicable, state the relevant lemmas or theorems, their conditions,
-and what they mean for the method. Analyze time and space complexity in
-terms of input size and compare it with the prior methods.}
+\textbf{Exhaustive MSLS} selects the minimum-cost survivor set from all
+$\binom{k+p}{p}$ removal choices for the sampled pool.
+\textbf{MSLS-G} instead removes one center at a time and recomputes
+removal costs. For the current pool $S$, denote the assigned center of
+$x$ by $a_S(x)$, its squared distance to that center by $d_1(x)$, and its
+squared distance to the second-nearest center by $d_2(x)$. The increase
+from removing $c$ is
+\begin{equation}
+  L_S(c)=\sum_{\{x:a_S(x)=c\}}\bigl(d_2(x)-d_1(x)\bigr).
+  \label{eq:removal-cost}
+\end{equation}
+Remove the $c$ minimizing~\eqref{eq:removal-cost} and update $S$ before
+the next deletion. With $p=1$, greedy and exhaustive removal both
+reduce to SSLS.
+
+\todo{Add pseudocode and document ties, duplicate candidate draws, and
+empty-cluster handling during Lloyd refinement. Verify on small
+examples that swaps retain $k$ centers and never increase $F$.}
+
+\subsection{Approximation Guarantees and Complexity}
+
+Theorem~3 bounds exhaustive $p$-swap MSLS by $\eta_p^2+\delta$ with
+constant probability, for any fixed $\delta>0$, where $\eta_p$ is the
+positive root of~\eqref{eq:eta}~\cite{beretta2023multiswap}.
+\begin{equation}
+  \eta_p^2-(2+2/p)\eta_p-(4+2/p)=0.
+  \label{eq:eta}
+\end{equation}
+Corollaries~4 and 5 give bounds below $26.64$ for a single swap and
+below $10.48$ for sufficiently large constant $p$. By Lemma~6, when
+the cost exceeds the target ratio, a trial has
+probability $\Omega(k^{-(p-1)})$ of yielding a multiplicative cost
+reduction of $1-\Omega(1/k)$. Larger batches can enable stronger
+moves, but a useful combination becomes harder to sample.
+
+Section~4 refines sampled candidates by averaging points to approximate
+optimal centroids that may lie outside $P$. Its Theorem~12 proves the
+$9+\varepsilon$ bound for that algorithm. MSLS-G uses greedy removals,
+which Section~5 assesses empirically.
+
+For fixed $p$, Theorem~3 gives $\widetilde O(ndk^{2p})$ time using
+per-point sorted distance structures. Storing a dense distance array
+for the enlarged pool would require $O(n(k+p))$ additional memory.
+A direct exhaustive implementation that recomputes all distances for
+each survivor set would take $O\bigl(ndk\binom{k+p}{p}\bigr)$ per round.
+Greedy removal avoids that enumeration. \todo{Derive time and peak
+memory for our actual implementation, and compare with KM++ and SSLS.}

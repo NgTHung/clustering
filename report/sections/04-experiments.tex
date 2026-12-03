@@ -1,59 +1,104 @@
 \section{Experimental Reproduction}
 
-\subsection{Scope and Setup}
-\todo{Choose full or core reproduction. List all main experiments for the
-full scope or at least two key experiments for the core scope, including
-the paper's main performance comparison.
-Record dataset sources and versions, preprocessing, baselines,
-hyperparameters, random seeds, number of runs, and library versions.
-Document choices made while implementing the method from the paper.}
+\subsection{Proposed Core Scope and Setup}
+
+The two core experiments target the upper and lower rows of Fig.~2 in
+Beretta et al.~\cite[Sec.~5 and Fig.~2]{beretta2023multiswap}. Both use
+$k=25$, per-feature min-max scaling, and five repetitions with mean and
+standard deviation. The paper reports $145{,}751$ points with 74
+features for KDD-BIO and $488{,}565$ points with 8 features for RNA.
+KDD-PHY, exhaustive removal on 1\% subsamples, and fixed-deadline
+curves are outside the proposed core scope.
+
+\begin{enumerate}
+  \item \textbf{Cost and time over swap rounds.} After KM++ seeding, run
+    50 MSLS-G rounds at each $p\in\{1,4,7,10\}$. Plot normalized cost
+    by round and report seconds per round.
+  \item \textbf{Cost after Lloyd refinement.} Run ten Lloyd iterations
+    from both plain KM++ and the centers after 15 MSLS-G rounds.
+    Use $p\in\{1,4,7,10\}$ to match the lower-row plot legends and
+    caption. The corresponding paragraph omits $p=10$.
+\end{enumerate}
+
+Use a separate marimo notebook for each experiment. Pair methods on
+common initial centers within each seed and log the initial, per-step,
+and final measurements in W\&B. Implement the algorithms from the paper,
+then cross-check the results against the authors' code. \todo{Record
+dataset files and checksums, feature selection, scaling order, seeds,
+environment, timing boundary, and the hardware used.}
 
 \subsection{Metrics and Relative Deviation}
-\todo{Select at least three suitable metrics. Label-based options include
-ACC with Hungarian matching, NMI, and ARI. Label-free options include
-Silhouette, Davies--Bouldin, and Calinski--Harabasz. Define the metrics,
-state which direction is better, and explain how runs are aggregated.}
 
-Let $m_{\mathrm{paper}}$ be the published value of a metric and
-$m_{\mathrm{group}}$ the reproduced value on the same scale. Report the
-absolute relative deviation $\delta$ as a percentage using~\eqref{eq:relative-gap}.
+The main reproduction metric is the $k$-means cost~\eqref{eq:objective}.
+For the top row of Fig.~2, normalize each run by the mean initial KM++
+cost on the same dataset. Compare the bottom row in raw cost units.
+Both are minimized. For the project evaluation also report Silhouette
+(higher is better), Davies--Bouldin (lower is better), and
+Calinski--Harabasz (higher is better). On large datasets use a fixed
+evaluation sample for Silhouette and record its size and seed.
+
+Let $m_{\mathrm{paper}}$ and $m_{\mathrm{group}}$ be the published and
+reproduced values at the same checkpoint and scale. Report the absolute
+relative deviation as
 \begin{equation}
-  \delta =
-  \frac{\left|m_{\mathrm{group}}-m_{\mathrm{paper}}\right|}
-       {\left|m_{\mathrm{paper}}\right|} \times 100\%.
+  e_{\mathrm{rel}}=
+  \frac{|m_{\mathrm{group}}-m_{\mathrm{paper}}|}
+       {|m_{\mathrm{paper}}|}\times100\%.
   \label{eq:relative-gap}
 \end{equation}
-When $m_{\mathrm{paper}}=0$, mark the relative deviation as undefined and
-report the absolute difference $\left|m_{\mathrm{group}}-m_{\mathrm{paper}}\right|$.
+When $m_{\mathrm{paper}}=0$, report the absolute difference. Compute
+relative deviation only for metrics available at a comparable checkpoint
+in the paper or its underlying data.
 
 \subsection{Main Results and Discrepancy Analysis}
-\todo{Fill Table~\ref{tab:reproduction} with results from the relevant table
-or figure in the paper and the corresponding runs. Explain material
-differences and test plausible causes where possible. If the authors'
-code is available, compare its output with your implementation. Link the
-corresponding marimo notebook and W\&B runs.}
 
-\begin{table}[htbp]
-  \caption{Comparison of published and reproduced results.}
+Table~\ref{tab:reproduction} provides a first comparison grid. The
+upper-row endpoints are approximate readings from the original plots,
+rounded to two decimals. Use exact source values if available and
+retain the provenance of any digitized points.
+
+\begin{table}[tbp]
+  \caption{Example checkpoints from Fig.~2~\cite{beretta2023multiswap}.
+    All rows use MSLS-G with $k=25$. LS denotes local search.}
   \label{tab:reproduction}
   \centering
   \footnotesize
-  \begin{tabularx}{\columnwidth}{@{}Xlrrr@{}}
+  \begin{tabularx}{\columnwidth}{@{}Xlrrrr@{}}
     \toprule
-    Dataset and method & Metric & Paper & Group & $\delta$ (\%) \\
+    Dataset & Step & $p$ & Paper & Group & $e_{\mathrm{rel}}$ \\
     \midrule
-    \textit{Dataset, method} & \textit{Metric} & -- & -- & -- \\
+    KDD-BIO & LS 50 & 1  & $\sim 0.89$ & -- & -- \\
+    KDD-BIO & LS 50 & 10 & $\sim 0.81$ & -- & -- \\
+    RNA     & LS 50 & 1  & $\sim 0.80$ & -- & -- \\
+    RNA     & LS 50 & 10 & $\sim 0.71$ & -- & -- \\
+    KDD-BIO & Lloyd 10 & 10 & -- & -- & -- \\
+    RNA     & Lloyd 10 & 10 & -- & -- & -- \\
     \bottomrule
   \end{tabularx}
 \end{table}
 
-\subsection{Ablation Study}
-\todo{Design at least one ablation absent from the original paper. State the
-hypothesis, change one component or setting, and keep the other conditions
-fixed. Compare the ablation with the full method and explain what the
-result says about the component.}
+\todo{Extend the grid to include all swap sizes and the KM++ baseline,
+then add the reproduced trajectories. Investigate material deviations
+using data/preprocessing checks, matched initial centers, candidate
+sampling, and the authors' implementation. Link run records and
+discuss timing differences in light of hardware and implementation.}
 
-\subsection{Evaluation on a New Dataset}
-\todo{Choose at least one dataset outside the original paper. Justify the
-choice, document the setup, and assess where the method works and where
-it struggles beyond the authors' benchmarks.}
+\subsection{Candidate Sampling Ablation}
+
+Replace $D^2$ sampling in the swap loop with uniform sampling of
+points at positive distance from the current centers. Use the same
+KM++ seeds, greedy removal,
+acceptance rule, $k=25$, $p=7$, and 50-round budget. Compare
+per-seed final cost changes, improvement trajectories, and accepted
+swap counts. This tests whether directing candidate proposals toward
+high-cost points contributes to the gains.
+
+\subsection{Evaluation on Optical Handwritten Digits}
+
+Use UCI Optical Recognition of Handwritten Digits as a candidate
+extension~\cite{alpaydin1998optdigits}. Its $5{,}620$ images are encoded
+by $64$ pixel-block features, with labels for digits 0--9. Compare
+KM++, SSLS, and MSLS-G at $k=10$. Use digit labels only for evaluation.
+Report inertia, Hungarian-matched clustering accuracy, normalized mutual
+information, and adjusted Rand index. Compare their rankings to check
+whether lower inertia also improves agreement with digit identities.

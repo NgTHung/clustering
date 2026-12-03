@@ -1,11 +1,43 @@
 \section{Critical Analysis}
 
-\subsection{Strengths and Limitations}
-\todo{Analyze at least three strengths, each supported by theoretical or
-experimental evidence. Identify at least two limitations the paper leaves
-open or gives limited attention to, and explain their consequences.}
+\subsection{Strengths}
 
-\subsection{Assumptions and Future Work}
-\todo{Identify the assumptions about the input data and explain where they
-are realistic. Propose at least two follow-up research directions that
-address the issues raised in your analysis.}
+\begin{enumerate}
+  \item \textbf{A larger neighborhood with a quantified benefit.}
+    Theorem~3 ties the approximation factor to swap size. This supplies
+    a reason to consider joint moves beyond their measured cost gains.
+  \item \textbf{A cheaper deletion rule evaluated directly.}
+    Figure~1 compares greedy and exhaustive removal on the same
+    experimental settings. The authors report similar costs, suggesting
+    greedy removal is a reasonable choice within those settings.
+  \item \textbf{Checks under different budgets.}
+    Figure~2 evaluates seeding and subsequent Lloyd refinement.
+    Figure~3 also compares costs at matched time budgets. Together they
+    test whether extra work per swap buys a practical advantage.
+\end{enumerate}
+Figure and theorem numbers here refer to Beretta et al.~\cite{beretta2023multiswap}.
+
+\subsection{Limitations and Assumptions}
+
+\textbf{Transfer from theory to practice.} The bounds apply to specific
+search rules and trial budgets. The experiments mainly use MSLS-G.
+Figure~1 compares exhaustive and greedy removal for small subsamples
+and a limited range of swap sizes. This leaves open how often greedy
+deletion gives up useful joint replacements at larger $p$.
+
+\textbf{Cost as a proxy for cluster quality.} A lower squared-distance
+cost gives a better solution to~\eqref{eq:objective}. Its value as a
+proxy for meaningful groups depends on Euclidean distances in the
+feature representation. Rescaling a feature changes its influence,
+and a prescribed $k$ may differ from the number of meaningful groups.
+The benchmarks can establish cost gains under their preprocessing.
+External labels on a new dataset let us test whether those gains also
+improve class agreement.
+
+\subsection{Follow-up Questions}
+
+A search that keeps several promising partial removal sets could
+recover some moves that greedy deletion misses. Compare it against greedy
+and exhaustive search under matched time budgets. A second direction
+is to measure how sensitive the ranking of seeders is to scaling and
+to the chosen $k$, using both inertia and an external clustering metric.

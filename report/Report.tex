@@ -12,12 +12,13 @@
 \usepackage{cite}
 \usepackage{graphicx}
 \usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning}
 \usepackage[hidelinks]{hyperref}
 
 \newcommand{\todo}[1]{\textit{[#1]}}
 
-% Fill in the report title, group ID, and member names and student IDs.
-\title{Clustering and Applications}
+% Fill in the group ID and member names and student IDs.
+\title{Reproducing Multi-Swap $k$-Means++}
 \author{\IEEEauthorblockN{[Group ID]}
 \IEEEauthorblockA{[Names and student IDs]\\
 Data Mining}}
@@ -26,14 +27,20 @@ Data Mining}}
 \maketitle
 
 \begin{abstract}
-This draft follows the project brief~\cite{clustering-brief}.
-\todo{In about half a page, summarize the problem, the selected paper,
-your implementation, and the scope of the reproduction. Report the main
-quantitative findings, including the ablation and new-dataset results.}
+Multi-Swap $k$-Means++ extends $k$-means++ seeding by proposing several
+center changes at a time. This report studies the method of Beretta
+et al.~\cite{beretta2023multiswap} and outlines an independent reproduction
+of its greedy variant. The proposed experiments compare solution quality
+and runtime over local-search iterations and measure how much of the cost
+improvement persists after Lloyd refinement. We also propose replacing
+distance-weighted candidate sampling with uniform sampling and evaluating
+the methods on handwritten digits.
+\todo{Add the measured cost gaps, runtimes, ablation effect, and digit
+clustering results after running the experiments.}
 \end{abstract}
 
 \begin{IEEEkeywords}
-clustering, experimental reproduction
+clustering, $k$-means++, local search, experimental reproduction
 \end{IEEEkeywords}
 
 \input{sections/01-introduction}
