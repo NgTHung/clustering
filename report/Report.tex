@@ -1,0 +1,47 @@
+\RequirePackage[T1]{fontenc}
+\documentclass[conference]{IEEEtran}
+
+\usepackage{fontspec}
+\setmainfont{texgyretermes-regular.otf}[
+  BoldFont=texgyretermes-bold.otf,
+  ItalicFont=texgyretermes-italic.otf,
+  BoldItalicFont=texgyretermes-bolditalic.otf
+]
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs,tabularx}
+\usepackage{cite}
+\usepackage{graphicx}
+\usepackage{tikz}
+\usepackage[hidelinks]{hyperref}
+
+\newcommand{\todo}[1]{\textit{[#1]}}
+
+% Fill in the report title, group ID, and member names and student IDs.
+\title{Clustering and Applications}
+\author{\IEEEauthorblockN{[Group ID]}
+\IEEEauthorblockA{[Names and student IDs]\\
+Data Mining}}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+This draft follows the project brief~\cite{clustering-brief}.
+\todo{In about half a page, summarize the problem, the selected paper,
+your implementation, and the scope of the reproduction. Report the main
+quantitative findings, including the ablation and new-dataset results.}
+\end{abstract}
+
+\begin{IEEEkeywords}
+clustering, experimental reproduction
+\end{IEEEkeywords}
+
+\input{sections/01-introduction}
+\input{sections/02-method}
+\input{sections/03-critical-analysis}
+\input{sections/04-experiments}
+\input{sections/05-conclusion}
+
+\bibliographystyle{IEEEtran}
+\bibliography{references}
+\end{document}

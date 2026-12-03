@@ -1,0 +1,29 @@
+\section{Method}
+
+\subsection{Notation and Problem Formulation}
+\todo{Define the symbols, inputs, and outputs. If the method solves an
+optimization problem, state its objective, variables, and constraints in
+numbered equations.}
+
+\subsection{Architecture and Components}
+\todo{Replace Fig.~\ref{fig:pipeline} with your own drawing of the data flow.
+For each component, explain what it does, why it is needed, how it works
+mathematically, and what each variable means.}
+
+\begin{figure}[htbp]
+  \centering
+  \begin{tikzpicture}[font=\footnotesize, box/.style={draw, minimum height=7mm}]
+    \node[box] (input) at (0,0) {Input};
+    \node[box] (method) at (2.55,0) {Processing step};
+    \node[box] (output) at (5.1,0) {Output};
+    \draw[->] (input) -- (method);
+    \draw[->] (method) -- (output);
+  \end{tikzpicture}
+  \caption{Placeholder for the clustering pipeline.}
+  \label{fig:pipeline}
+\end{figure}
+
+\subsection{Theoretical Properties and Complexity}
+\todo{If applicable, state the relevant lemmas or theorems, their conditions,
+and what they mean for the method. Analyze time and space complexity in
+terms of input size and compare it with the prior methods.}

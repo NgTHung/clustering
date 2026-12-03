@@ -1,0 +1,59 @@
+\section{Experimental Reproduction}
+
+\subsection{Scope and Setup}
+\todo{Choose full or core reproduction. List all main experiments for the
+full scope or at least two key experiments for the core scope, including
+the paper's main performance comparison.
+Record dataset sources and versions, preprocessing, baselines,
+hyperparameters, random seeds, number of runs, and library versions.
+Document choices made while implementing the method from the paper.}
+
+\subsection{Metrics and Relative Deviation}
+\todo{Select at least three suitable metrics. Label-based options include
+ACC with Hungarian matching, NMI, and ARI. Label-free options include
+Silhouette, Davies--Bouldin, and Calinski--Harabasz. Define the metrics,
+state which direction is better, and explain how runs are aggregated.}
+
+Let $m_{\mathrm{paper}}$ be the published value of a metric and
+$m_{\mathrm{group}}$ the reproduced value on the same scale. Report the
+absolute relative deviation $\delta$ as a percentage using~\eqref{eq:relative-gap}.
+\begin{equation}
+  \delta =
+  \frac{\left|m_{\mathrm{group}}-m_{\mathrm{paper}}\right|}
+       {\left|m_{\mathrm{paper}}\right|} \times 100\%.
+  \label{eq:relative-gap}
+\end{equation}
+When $m_{\mathrm{paper}}=0$, mark the relative deviation as undefined and
+report the absolute difference $\left|m_{\mathrm{group}}-m_{\mathrm{paper}}\right|$.
+
+\subsection{Main Results and Discrepancy Analysis}
+\todo{Fill Table~\ref{tab:reproduction} with results from the relevant table
+or figure in the paper and the corresponding runs. Explain material
+differences and test plausible causes where possible. If the authors'
+code is available, compare its output with your implementation. Link the
+corresponding marimo notebook and W\&B runs.}
+
+\begin{table}[htbp]
+  \caption{Comparison of published and reproduced results.}
+  \label{tab:reproduction}
+  \centering
+  \footnotesize
+  \begin{tabularx}{\columnwidth}{@{}Xlrrr@{}}
+    \toprule
+    Dataset and method & Metric & Paper & Group & $\delta$ (\%) \\
+    \midrule
+    \textit{Dataset, method} & \textit{Metric} & -- & -- & -- \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\subsection{Ablation Study}
+\todo{Design at least one ablation absent from the original paper. State the
+hypothesis, change one component or setting, and keep the other conditions
+fixed. Compare the ablation with the full method and explain what the
+result says about the component.}
+
+\subsection{Evaluation on a New Dataset}
+\todo{Choose at least one dataset outside the original paper. Justify the
+choice, document the setup, and assess where the method works and where
+it struggles beyond the authors' benchmarks.}
