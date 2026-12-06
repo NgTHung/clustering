@@ -1,43 +1,221 @@
 \section{Critical Analysis}
 
+Beretta et al.~\cite{beretta2023multiswap} develop three procedures
+with distinct roles. Exhaustive multi-swap local search (MSLS) improves
+the approximation bound of single-swap local search (SSLS). A second
+algorithm refines candidate locations to achieve $9+\varepsilon$.
+The greedy variant MSLS-G makes multi-swap seeding cheap enough for the
+reported benchmarks. Evaluating the contribution requires tracking
+which procedure supports each claim and where the benchmark gains
+persist through Lloyd refinement.
+
 \subsection{Strengths}
 
-\begin{enumerate}
-  \item \textbf{A larger neighborhood with a quantified benefit.}
-    Theorem~3 ties the approximation factor to swap size. This supplies
-    a reason to consider joint moves beyond their measured cost gains.
-  \item \textbf{A cheaper deletion rule evaluated directly.}
-    Figure~1 compares greedy and exhaustive removal on the same
-    experimental settings. The authors report similar costs, suggesting
-    greedy removal is a reasonable choice within those settings.
-  \item \textbf{Checks under different budgets.}
-    Figure~2 evaluates seeding and subsequent Lloyd refinement.
-    Figure~3 also compares costs at matched time budgets. Together they
-    test whether extra work per swap buys a practical advantage.
-\end{enumerate}
-Figure and theorem numbers here refer to Beretta et al.~\cite{beretta2023multiswap}.
+\textbf{The analysis quantifies what larger swaps buy.}
+Theorem~3 and Lemma~6 turn swap size into a concrete trade-off. Above
+the target ratio, a successful trial reduces cost by a factor
+$1-\Omega(1/k)$, and the analysis guarantees a success probability of
+at least order $k^{-(p-1)}$ for fixed $p$ and slack
+$\delta$~\cite[Sec.~3]{beretta2023multiswap}. Increasing $p$ improves
+the target ratio while making this probability bound weaker and
+exhaustive removal more expensive. The weighted ideal swaps used in
+the proof connect the two effects. Each relevant optimal center is
+introduced with total weight one, and removal of each current center
+is charged with total weight at most $1+1/p$. This keeps reassignment
+costs under control as the neighborhood grows. The MSLS row of
+Table~\ref{tab:ratios} shows that the improvement in the theoretical
+bound is much larger from $p=1$ to $p=4$ than from $p=7$ to $p=10$.
+This calculation describes exhaustive MSLS under its theoretical
+budget. Whether the greedy method exhibits similar diminishing returns
+is an empirical question.
 
-\subsection{Limitations and Assumptions}
+\textbf{The stronger bound has a geometric explanation.}
+Theorem~12 reaches $9+\varepsilon$, approaching the locality gap of
+9 for constant-size swap neighborhoods studied by Kanungo
+et al.~\cite{kanungo2004localsearch}. That gap describes how far an
+optimum under these local moves can be from a global optimum.
+Section~4 explains why increasing
+the number of sampled centers alone leaves the bound from
+\eqref{eq:eta} near 10.47. For example, if all points in an optimal
+cluster lie on a sphere around its centroid, any candidate drawn from
+that cluster incurs twice the cluster's cost at its centroid. This
+follows from the squared-Euclidean variance decomposition in
+Lemma~1. The refinement procedure uses a sample mean and weighted
+combinations with candidate points to approximate optimal centroids at
+locations that can lie outside $P$. It addresses the loss from
+restricting candidates to data points and improves the asymptotic
+dependence on $k$ relative to the discretization pipeline discussed
+in the paper~\cite[Secs.~1 and 4]{beretta2023multiswap}.
 
-\textbf{Transfer from theory to practice.} The bounds apply to specific
-search rules and trial budgets. The experiments mainly use MSLS-G.
-Figure~1 compares exhaustive and greedy removal for small subsamples
-and a limited range of swap sizes. This leaves open how often greedy
-deletion gives up useful joint replacements at larger $p$.
+\textbf{The fixed-deadline test accounts for unequal round costs.}
+A comparison after the same number of local-search rounds gives
+larger swaps more computation. In Figure~3, all MSLS-G configurations
+instead receive the same wall-clock budget for a given dataset and
+deadline, so $p=1$ can attempt more rounds. On KDD-BIO and KDD-PHY
+at $k=25$, the authors report more than a 5\% cost improvement over
+SSLS and roughly 20--30\% over plain KM++ for larger swaps in
+this experiment~\cite[Sec.~5 and Fig.~3]{beretta2023multiswap}.
+The gain over SSLS therefore persists when configurations are allowed
+to spend their extra time on additional swaps. The separate Lloyd
+experiment tests how much of that seeding advantage survives
+refinement.
 
-\textbf{Cost as a proxy for cluster quality.} A lower squared-distance
-cost gives a better solution to~\eqref{eq:objective}. Its value as a
-proxy for meaningful groups depends on Euclidean distances in the
-feature representation. Rescaling a feature changes its influence,
-and a prescribed $k$ may differ from the number of meaningful groups.
-The benchmarks can establish cost gains under their preprocessing.
-External labels on a new dataset let us test whether those gains also
-improve class agreement.
+\textbf{The greedy rule makes larger trial neighborhoods usable.}
+For a given expanded pool, exhaustive removal considers every
+$p$-element deletion set. Greedy removal uses the nearest and
+second-nearest center costs in~\eqref{eq:removal-cost} to choose one
+deletion, updates assignments and repeats. With $p=1$, the two
+rules choose the same survivor cost for a fixed proposal. For
+$p>1$, Figures~1 and~4 provide a direct check on the cost of
+replacing the exact deletion step with the heuristic. The similar
+trajectories on these small samples support using MSLS-G as a
+practical starting point for the larger trials
+\cite[Secs.~3 and~5 and Fig.~4]{beretta2023multiswap}.
 
-\subsection{Follow-up Questions}
+\subsection{Limitations}
 
-A search that keeps several promising partial removal sets could
-recover some moves that greedy deletion misses. Compare it against greedy
-and exhaustive search under matched time budgets. A second direction
-is to measure how sensitive the ranking of seeders is to scaling and
-to the chosen $k$, using both inertia and an external clustering metric.
+\textbf{The practical algorithm lacks the stated approximation
+guarantees.} The main experiments use MSLS-G, whose sequential
+removals can give up a set of centers that would work well together.
+Figures~1 and~4 show similar mean cost trajectories for greedy and
+exhaustive removal on 1\% samples, at $k=25$ and
+$p\in\{2,3\}$. This is useful evidence for those cases. The main
+experiments with $p=4,7,10$ have no corresponding exhaustive comparison,
+and Section~5 gives no empirical measurements for the
+$9+\varepsilon$ algorithm. Its candidate refinement adds a search over
+scales and combinations of candidate locations, so its practical
+cost remains an open question~\cite[Secs.~4--5 and Fig.~4]{beretta2023multiswap}.
+
+A one-dimensional example shows the greedy failure mechanism with
+the same proposed points. Take $P=\{0,2,5,6,8,12,30\}$,
+$C=\{5,12,30\}$ and $p=2$. Suppose $D^2$ sampling proposes $0$ and
+$8$, both of which have positive sampling weight. Deleting $0$,
+$5$, $8$ or $12$ from the enlarged pool leaves costs $35$, $17$,
+$14$ or $21$, respectively. Deleting $30$ costs at least $324$
+just for that point, so both procedures retain it. Greedy deletion
+removes $8$ first and ends back at $\{5,12,30\}$ with cost $44$,
+so the round makes no improvement. Exhaustive removal keeps
+$\{0,8,30\}$ with cost $33$. This example
+isolates the deletion rule because the same proposal admits a good
+joint move that the lowest immediate deletion cost makes unreachable.
+It illustrates a single trial and leaves the frequency of such
+failures on benchmark data open.
+
+\textbf{The seeding advantage depends on the refinement budget
+and on $k$.} At $k=25$, the upper row of Figure~2 puts the mean
+normalized KDD-BIO cost at about $0.81$ for $p=10$ after 50 swap
+rounds, with plain KM++ at $1.00$. In the separate lower-row
+experiment, which starts Lloyd after just 15 swap rounds, the
+corresponding final gap after ten Lloyd iterations is below 1\%
+on KDD-BIO, based on visual readings. RNA retains a more visible
+gap. At $k=10$ on KDD-BIO, the mean final costs in Figure~6 favor
+$p=1$ over $p=4$ and $p=7$. These are descriptive comparisons from
+five runs with overlapping standard-deviation bands in the
+KDD-BIO cases, so the figures do not establish a reliable ranking
+for those closely spaced curves. The plotted trajectories also end
+after ten Lloyd iterations, leaving open how the methods compare at
+convergence~\cite[Sec.~5 and Figs.~2 and~6]{beretta2023multiswap}.
+
+The two rows of Figure~2 answer different questions. The first
+shows how the seeding cost responds to additional swap rounds. The
+second shows how Lloyd responds to the centers from a shorter
+search. The small final difference on KDD-BIO applies to the shorter
+search used in the lower row.
+Estimating how much of the gain Lloyd removes would require the
+cost at the exact point where Lloyd begins for each seed, followed
+by the paired cost after refinement. These measurements would also
+show whether the mean gap comes from consistent small wins or from
+a few unusually good starts.
+
+\textbf{The time comparison covers seeding only.}
+Figure~3 compares the local-search variants against the cost of plain
+KM++ seeding on two datasets. It leaves unanswered how a user should
+spend an equal end-to-end budget. For example, multiple KM++ starts
+with Lloyd refinement could use the time that MSLS-G spends proposing
+and evaluating swaps. The timing annotations also complicate
+reproduction. One Lloyd iteration on KDD-BIO is reported as 0.19~s
+at $k=25$ in Figure~2 and 5.35~s at $k=10$ in Figure~5. These are
+different configurations, and the paper does not explain enough about
+the timing procedure to attribute the difference. Timing boundaries,
+sample size and preprocessing should therefore be recorded alongside
+any speed comparison~\cite[Figs.~2--3 and~5]{beretta2023multiswap}.
+
+\subsection{Assumptions About the Input}
+
+\textbf{Euclidean distances must be meaningful in the chosen
+representation.} The proofs use sums of squared Euclidean distances
+and the fact that a cluster mean minimizes that loss. These choices
+are reasonable for numeric features whose relative scales reflect
+meaningful differences. Elongated groups, mixed feature types or
+strongly correlated features can make compact Euclidean groups a
+poor proxy for the groups of interest. The reported objective is
+appropriate for testing the optimizer, while claims about meaningful
+groupings require evidence beyond objective value.
+
+\textbf{Min-max scaling and $D^2$ sampling make extreme points
+influential.} The authors use min-max scaling to prevent features
+with disproportionately large variance from dominating the cost.
+This is reasonable when the observed ranges are representative.
+An unusually large extreme value can compress most observations
+along one feature. After scaling, an isolated point can still be
+far from its nearest center across several features and receive a
+large proposal weight under~\eqref{eq:d2}. This focus can help
+discover a poorly represented group or spend trials on a single
+extreme point. The benchmark protocol does not measure how these
+effects change under contamination or another scaling rule.
+
+\textbf{The theoretical refinement depends on the spread of
+pairwise distances.} Theorem~12 uses the aspect ratio $\Delta$,
+the largest pairwise distance divided by the smallest positive one,
+to determine the range of scales to search. Nearly coincident
+points or a distant outlier can expand that range. This dependence
+concerns the running time of the $9+\varepsilon$ algorithm and
+offers another reason to measure its cost as data geometry
+changes~\cite[Sec.~4 and Proofs from Sec.~4]{beretta2023multiswap}.
+
+\textbf{The choice of $k$ and the data sample condition the results.}
+Taking $k$ as given is reasonable for comparing solvers of the same
+optimization problem. In exploratory use, several values may be
+plausible. The paper conjectures that $k=10$ is an unnatural choice
+for its benchmarks, but does not independently measure cluster
+structure to test this explanation. Uniform subsampling makes
+exhaustive removal feasible and lets the authors run RNA at $k=50$,
+where they use 10\% of the data. A small group can have few or no
+representatives in a subsample, which can change both the proposal
+weights and the opportunities for useful joint
+swaps~\cite[Sec.~5 and Additional Experimental Evaluation]{beretta2023multiswap}.
+
+\subsection{Directions for Further Work}
+
+\textbf{Isolate the contribution of distance-weighted proposals.}
+The planned ablation in Section~IV replaces $D^2$ draws during
+local search with uniform draws from the same eligible points.
+Pair the runs on the same initial KM++ centers and hold the swap
+size, greedy rule and round budget fixed. Report paired cost
+changes and accepted swaps. Comparing the size of the improvements
+alongside acceptance counts would distinguish a sampler that makes
+more useful proposals from one that mostly makes smaller
+improvements. A follow-up could vary the prevalence of extreme
+points to test when distance weighting helps or hurts.
+
+\textbf{Measure the cost of greedy deletion directly.}
+Keep several partial deletion sets at each step and expand the
+most promising ones based on the immediate cost increase. A budget
+of one partial set recovers the current greedy rule. On small cases,
+use exhaustive removal as an oracle for the same center pools and
+measure the cost gap of each resulting trial, including cases where
+greedy rejects a move that exhaustive search accepts. Then compare
+the search widths on larger cases at equal end-to-end time. A
+smaller per-trial gap is practically valuable only if it compensates
+for the additional search time.
+
+\textbf{Test whether lower cost yields more meaningful groups.}
+The planned evaluation on labeled handwritten digits can compare
+inertia with Hungarian-matched accuracy, normalized mutual
+information and adjusted Rand index on the same runs. Digit labels
+provide a concrete external reference, while different handwriting
+styles can still form distinct geometric groups within a digit.
+Using labels only for evaluation preserves the unsupervised setup.
+A disagreement between the rankings would show where better
+optimization of~\eqref{eq:objective} and better agreement with
+digit identities diverge.
