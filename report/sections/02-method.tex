@@ -1,40 +1,160 @@
 \section{Method}
+\label{sec:method}
 
-\subsection{Objective and Candidate Sampling}
+We restate the method of Beretta et al.~\cite{beretta2023multiswap} in one
+consistent notation. Lemma and theorem numbers such as ``Lemma~6'' follow the
+paper, which makes the original proofs easy to find.
 
-Let $P=\{x_1,\ldots,x_n\}\subset\mathbb{R}^d$ be the input, where $n$
-is the number of points and $d$ the feature dimension. For a nonempty
-candidate center set $C$, let $D_C(x)$ be the Euclidean distance from
-$x$ to its nearest center in $C$. The objective is
+\subsection{Notation and Problem Statement}
+\label{sec:notation}
+
+The paper reuses several letters for different objects. For example, $p$
+denotes both a data point and the swap size, and $C$ denotes both the current
+centers and a set of ``close'' points. We rename these objects so that each
+symbol has a single meaning throughout the report.
+Table~\ref{tab:notation} lists the symbols.
+
+\begin{table}[tbp]
+  \caption{Notation used in this report.}
+  \label{tab:notation}
+  \centering
+  \footnotesize
+  \begin{tabularx}{\columnwidth}{@{}lX@{}}
+    \toprule
+    Symbol & Meaning \\
+    \midrule
+    $P\subset\mathbb{R}^d$, $n$, $d$ & Input points, $n=|P|$, dimension $d$ \\
+    $x$ & A generic input point, $x\in P$ \\
+    $k$, $p$ & Number of centers; number of centers swapped per step \\
+    $\|\cdot\|$ & Euclidean norm \\
+    $\mu(Q)$ & Mean $\frac{1}{|Q|}\sum_{x\in Q}x$ of a finite set $Q$ \\
+    $A[x]$ & Center of $A$ closest to $x$ (ties broken arbitrarily) \\
+    $\mathrm{cost}(Q,A)$ & $\sum_{x\in Q}\min_{a\in A}\|x-a\|^2$, see~\eqref{eq:cost} \\
+    $C=\{c_1,\dots,c_k\}$ & Current centers of the algorithm \\
+    $C_j$ & Current cluster $\{x\in P: C[x]=c_j\}$ \\
+    $O^\star=\{o_1,\dots,o_k\}$ & A fixed optimal center set \\
+    $O_i^\star$ & Optimal cluster of $o_i$; $o_i=\mu(O_i^\star)$ \\
+    $O^\star[x]$ & Optimal center closest to $x$ \\
+    $\mathrm{OPT}_i$, $\mathrm{OPT}$ & $\mathrm{cost}(O_i^\star,\{o_i\})$; $\mathrm{OPT}=\sum_i\mathrm{OPT}_i$ \\
+    $\mathrm{ALG}$ & $\mathrm{cost}(P,C)$, cost of the current solution \\
+    $\mathrm{In}$, $\mathrm{Out}$ & Points added and centers removed by a swap \\
+    $U$ & Candidate pool $C\cup\mathrm{In}$ during one step \\
+    $\rho_i$ & Radius of $O_i^\star$: $\rho_i^2|O_i^\star|=\mathrm{OPT}_i$ \\
+    $B(o,r)$ & Closed ball of radius $r$ centered at $o$ \\
+    $\mathrm{core}(O_i^\star)$ & $P\cap B\bigl(o_i,(1+\delta)\rho_i\bigr)$ \\
+    $\delta$, $\varepsilon$ & Small accuracy parameters \\
+    $\eta_p$, $\xi_p$ & Ratio parameters of~\eqref{eq:eta} and~\eqref{eq:xi} \\
+    $\Delta$ & Aspect ratio: largest over smallest pairwise distance \\
+    $L_U(c)$ & Removal loss of center $c$ in pool $U$, see~\eqref{eq:removal-cost} \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\textbf{Cost function.} For a finite set $Q\subseteq\mathbb{R}^d$ and a
+nonempty set of centers $A\subset\mathbb{R}^d$, the cost of serving $Q$ with $A$ is
 \begin{equation}
-  \min_{\substack{C\subset\mathbb{R}^d\\ |C|=k}}\ F(C),
-  \qquad F(C)=\sum_{x\in P}D_C(x)^2.
+  \mathrm{cost}(Q,A)=\sum_{x\in Q}\min_{a\in A}\|x-a\|^2 .
+  \label{eq:cost}
+\end{equation}
+We write $\mathrm{cost}(x,A)$ for a single point and $\mathrm{cost}(x,a)$ when
+$A=\{a\}$. Each point pays the squared Euclidean distance to its nearest
+center. The cost of a union of disjoint sets is therefore the sum of their
+costs.
+
+\textbf{Optimization problem.} Given $P$ and an integer $1\le k\le n$, the
+Euclidean $k$-means problem asks for
+\begin{equation}
+  C^\star\in\arg\min_{\substack{C\subset\mathbb{R}^d\\ |C|=k}}\
+  \mathrm{cost}(P,C),
+  \qquad
+  \mathrm{OPT}=\mathrm{cost}(P,C^\star).
   \label{eq:objective}
 \end{equation}
-Here $k$ is the requested number of clusters. The output includes $k$
-centers and the assignment of each point to its nearest center. Write
-$C^\star$ for an optimal center set and $\mathrm{OPT}=F(C^\star)$.
-
-KM++ draws the first center uniformly from $P$. For each subsequent
-center, it recomputes the weights in~\eqref{eq:d2}. The same distribution
-supplies proposed centers during local search~\cite{beretta2023multiswap}.
+The decision variables are the $k$ center coordinates, i.e.\ $kd$ real
+numbers. The objective is not convex because of the inner minimum. Fixing the
+assignment of points to centers reduces~\eqref{eq:objective} to $k$ separate
+mean problems, which gives the equivalent partition form
 \begin{equation}
-  \Pr(x\mid C)=\frac{D_C(x)^2}{F(C)},\qquad F(C)>0.
+  \mathrm{OPT}=\min_{P_1\sqcup\dots\sqcup P_k=P}\ \sum_{j=1}^{k}
+  \sum_{x\in P_j}\|x-\mu(P_j)\|^2 .
+  \label{eq:partition}
+\end{equation}
+Here $\sqcup$ denotes a disjoint union. Both forms are NP-hard to solve
+exactly in high dimension, and it is NP-hard to approximate
+\eqref{eq:objective} within a factor of about $1.06$, as surveyed
+in~\cite{beretta2023multiswap}. The paper therefore studies
+\emph{approximation algorithms}. A randomized algorithm is an
+$\alpha$-approximation when its output satisfies
+$\mathrm{ALG}\le\alpha\cdot\mathrm{OPT}$, in expectation or with constant
+probability, depending on the statement.
+
+\textbf{Local search as a discrete problem.} MSLS restricts the centers to
+input points. Its search space is the collection of $k$-subsets of $P$, and
+its neighborhood of $C$ is
+\begin{equation}
+  \begin{split}
+  \mathcal{N}_p(C)=\bigl\{(C\cup\mathrm{In})\setminus\mathrm{Out}:\
+  &\mathrm{In}\subseteq P,\ \mathrm{Out}\subseteq C\cup\mathrm{In},\\
+  &|\mathrm{In}|=|\mathrm{Out}|\le p\bigr\}.
+  \end{split}
+  \label{eq:neighborhood}
+\end{equation}
+A $p$-swap local optimum is a center set with no cheaper neighbor in
+$\mathcal{N}_p(C)$. The worst ratio between the cost of a local optimum
+and $\mathrm{OPT}$ is the \emph{locality gap}. Kanungo et al.\ showed that
+this gap is at least $9$ for every constant $p$, even when centers may be
+placed anywhere in $\mathbb{R}^d$~\cite{kanungo2004localsearch}. Any analysis
+of swap-based local search therefore cannot prove a ratio below $9$.
+
+\textbf{$D^2$ distribution.} Given the current centers $C$ with
+$\mathrm{ALG}>0$, the $D^2$ distribution draws $x\in P$ with probability
+\begin{equation}
+  \Pr[q=x\mid C]=\frac{\mathrm{cost}(x,C)}{\mathrm{cost}(P,C)} .
   \label{eq:d2}
 \end{equation}
-The denominator is the total squared distance under the current centers.
-If $F(C)=0$, the objective cannot improve.
+The numerator is the squared distance from $x$ to its nearest center, and the
+denominator normalizes the weights. Points that are poorly served are
+proportionally more likely to be proposed. Points that coincide with a
+center have zero probability. If $\mathrm{ALG}=0$, every point is already a
+center and no swap can lower the cost.
 
-\subsection{Exhaustive and Greedy Multi-Swaps}
+\subsection{Technical Components}
+\label{sec:components}
 
-In each local-search round, propose a set $I$ of $p$ incoming points from
-the $D^2$ distribution, holding the weights fixed within the round. Given
-$S=C\cup I$, choose a removal set $R\subseteq S$ of size $p$ and form the
-trial set $C'=S\setminus R$. A sampled point may itself be removed, so the
-effective swap may change fewer than $p$ centers. Keep $C'$ if
-$F(C')<F(C)$~\cite[Secs.~3 and 5]{beretta2023multiswap}.
-Figure~\ref{fig:pipeline} summarizes the greedy path used in the planned
-reproduction.
+Algorithm~\ref{alg:msls} puts the components together and
+Fig.~\ref{fig:pipeline} draws the same loop. Each part below says what the
+component does, why the method needs it and how it works.
+
+\begin{algorithm}[tbp]
+  \caption{MSLS and its greedy variant MSLS-G}
+  \label{alg:msls}
+  \begin{algorithmic}[1]
+    \Require points $P$, centers $k$, swap size $p$, steps $T$,
+      rule $\in\{\textsc{Exhaustive},\textsc{Greedy}\}$
+    \State $C\gets$ \Call{KMeansPP}{$P,k$}
+      \Comment{$D^2$ seeding, Sec.~\ref{sec:comp-seeding}}
+    \For{$t=1,\dots,T$}
+      \State draw $q_1,\dots,q_p$ i.i.d.\ from~\eqref{eq:d2} under $C$
+      \State $\mathrm{In}\gets\{q_1,\dots,q_p\}$;\ $U\gets C\cup\mathrm{In}$
+      \If{rule $=\textsc{Exhaustive}$}
+        \State $\mathrm{Out}\gets\arg\min_{R\subseteq U,\,|R|=p}
+          \mathrm{cost}(P,U\setminus R)$
+      \Else
+        \State $\mathrm{Out}\gets\emptyset$
+        \For{$j=1,\dots,p$}
+          \State $c^\ast\gets\arg\min_{c\in U\setminus\mathrm{Out}}
+            L_{U\setminus\mathrm{Out}}(c)$ \Comment{Eq.~\eqref{eq:removal-cost}}
+          \State $\mathrm{Out}\gets\mathrm{Out}\cup\{c^\ast\}$
+        \EndFor
+      \EndIf
+      \State $C'\gets U\setminus\mathrm{Out}$
+      \If{$\mathrm{cost}(P,C')<\mathrm{cost}(P,C)$}
+        \State $C\gets C'$ \Comment{accept only improving swaps}
+      \EndIf
+    \EndFor
+    \State \Return $C$ (optionally refined by Lloyd's algorithm)
+  \end{algorithmic}
+\end{algorithm}
 
 \begin{figure}[tbp]
   \centering
@@ -48,7 +168,7 @@ reproduction.
     \node[box] (data) {Scale numeric features};
     \node[box, below=of data] (seed) {Initialize $k$ centers with KM++};
     \node[box, below=of seed] (sample) {Propose $p$ points using $D^2$};
-    \node[box, below=of sample] (remove) {Greedily remove $p$ centers};
+    \node[box, below=of sample] (remove) {Remove $p$ centers from $U=C\cup\mathrm{In}$};
     \node[box, below=of remove] (accept) {Keep trial if its cost drops};
     \node[box, below=of accept] (output) {Return centers or refine with Lloyd};
     \draw[flow] (data) -- (seed);
@@ -58,55 +178,578 @@ reproduction.
     \draw[flow] (accept) -- (output);
     \draw[flow] (accept.east) -- ++(4mm,0) |- (sample.east);
   \end{tikzpicture}
-  \caption{Workflow for greedy multi-swap seeding and optional Lloyd refinement.
-  The loop runs for the chosen local-search budget.}
+  \caption{Workflow of multi-swap seeding and optional Lloyd refinement.
+  The removal step is exhaustive in MSLS and greedy in MSLS-G. The loop runs
+  for the chosen local-search budget $T$.}
   \label{fig:pipeline}
 \end{figure}
 
-\textbf{Exhaustive MSLS} selects the minimum-cost survivor set from all
-$\binom{k+p}{p}$ removal choices for the sampled pool.
-\textbf{MSLS-G} instead removes one center at a time and recomputes
-removal costs. For the current pool $S$, denote the assigned center of
-$x$ by $a_S(x)$, its squared distance to that center by $d_1(x)$, and its
-squared distance to the second-nearest center by $d_2(x)$. The increase
-from removing $c$ is
+\subsubsection{$k$-means++ seeding}
+\label{sec:comp-seeding}
+
+\textit{What.} KM++ chooses the initial $k$ centers. The first center is
+uniform on $P$. Every later center comes from~\eqref{eq:d2}, with $C$ equal to
+the centers chosen so far. The weights change after every
+draw~\cite{arthur2007kmeanspp}.
+
+\textit{Why.} The local-search analysis counts how many improving steps are
+needed to go from the starting cost to the target ratio. KM++ satisfies
+$\mathbb{E}[\mathrm{ALG}]\le 8(\ln k+2)\,\mathrm{OPT}$~\cite{arthur2007kmeanspp},
+which means local search starts from a ratio of only $O(\log k)$. From a
+starting ratio $R$, about $k\log(R/\eta_p^2)$ improving steps are enough.
+With $R=O(\log k)$ this is where the $\log\log k$ factor in Theorem~3 comes
+from.
+
+\textit{How.} After a center $c$ is added, each point updates
+$\mathrm{cost}(x,C)\gets\min\{\mathrm{cost}(x,C),\|x-c\|^2\}$ in $O(d)$ time.
+Seeding costs $O(nkd)$ in total.
+
+\subsubsection{$D^2$ proposal of a batch of candidates}
+
+\textit{What.} Each step draws $p$ points
+$\mathrm{In}=\{q_1,\dots,q_p\}$ independently from~\eqref{eq:d2}. Unlike in
+seeding, the weights are \emph{not} updated between the $p$ draws.
+
+\textit{Why.} The proof needs every $q_i$ to land in the core of a specific
+optimal cluster that the current solution serves badly. The $D^2$ weights
+concentrate the probability on such clusters (Lemma~2). A uniform proposal
+could spend most of its draws in clusters that are already served well,
+which our ablation in Section~\ref{sec:experiments} tests directly.
+With frozen weights the draws are independent, and the success probability
+of a whole batch is the product of the per-draw probabilities.
+
+\textit{How.} After one $O(n)$ pass to build prefix sums of
+$\mathrm{cost}(x,C)$, each draw is a binary search over the cumulative
+weights. A batch costs $O(n+p\log n)$. Because the draws are with
+replacement, $\mathrm{In}$ may contain duplicates, and we treat $U$ as a
+multiset. A duplicate center covers no new points. Its removal loss is zero,
+and greedy deletion can drop it at no cost.
+
+\subsubsection{Exhaustive swap selection (MSLS)}
+
+\textit{What.} Given the pool $U=C\cup\mathrm{In}$ of $k+p$ points, MSLS
+removes the $p$ points whose removal leaves the cheapest solution:
 \begin{equation}
-  L_S(c)=\sum_{\{x:a_S(x)=c\}}\bigl(d_2(x)-d_1(x)\bigr).
+  \mathrm{Out}^\star=\arg\min_{R\subseteq U,\ |R|=p}\ \mathrm{cost}(P,U\setminus R).
+  \label{eq:exhaustive}
+\end{equation}
+It then sets $C\gets U\setminus\mathrm{Out}^\star$ if the cost strictly drops.
+
+\textit{Why.} A single swap can fix one mistake at a time. Some bad
+configurations need two or more coordinated changes: if one current center
+sits between two optimal clusters, moving it alone into either cluster
+worsens the other. A joint swap that adds a center to each cluster and
+removes the shared center plus an unused one improves the cost
+(Fig.~\ref{fig:capture}). Allowing up to $p$ simultaneous changes gives a
+larger neighborhood~\eqref{eq:neighborhood} and, by Theorem~3, a smaller
+approximation ratio.
+
+\textit{How.} Removing a sampled point is allowed. If
+$\mathrm{In}\cap\mathrm{Out}^\star\ne\emptyset$, the executed swap is
+$(\mathrm{In}\setminus\mathrm{Out}^\star,\ \mathrm{Out}^\star\setminus\mathrm{In})$,
+which changes fewer than $p$ centers. Removing all of $\mathrm{In}$ gives back
+the current $C$. The minimum in~\eqref{eq:exhaustive} is therefore never worse
+than $\mathrm{ALG}$, and the accepted costs never go up. The search
+covers $\binom{k+p}{p}=\Theta(k^p)$ subsets for constant $p$.
+
+\textbf{Fast evaluation.} The proof of Theorem~3 avoids evaluating every subset
+from scratch. Each point keeps a sorted dictionary of its distances to all
+centers in $U$. The algorithm enumerates the $\binom{k+p}{p-1}$ subsets $Z$ of
+size $p-1$. For each $Z$, every point $x$ finds its nearest center
+$a_x\notin Z$ and its second-nearest center $b_x\notin Z$ in the dictionary,
+and charges $\mathrm{cost}(x,b_x)-\mathrm{cost}(x,a_x)$ to $a_x$. The
+cheapest charged center $c$ completes $\mathrm{Out}=Z\cup\{c\}$. One pass over
+the points per $Z$ replaces a pass per subset of size $p$, which saves a
+factor of $k$.
+
+\begin{figure}[tbp]
+  \centering
+  \begin{tikzpicture}[font=\footnotesize, scale=0.9]
+    \tikzset{
+      opt/.style={draw, cross out, minimum size=5pt, inner sep=0pt, thick},
+      cur/.style={draw, circle, fill=black, minimum size=4pt, inner sep=0pt},
+      pt/.style={circle, fill=black!35, minimum size=1.6pt, inner sep=0pt}
+    }
+    % optimal cluster 1
+    \foreach \a/\r in {0/0.35,40/0.28,80/0.38,130/0.3,180/0.33,230/0.27,290/0.36,330/0.3}
+      \node[pt] at ($(0,0)+(\a:\r)$) {};
+    % optimal cluster 2
+    \foreach \a/\r in {10/0.3,60/0.36,110/0.27,160/0.34,210/0.3,260/0.37,310/0.28,350/0.33}
+      \node[pt] at ($(2.4,0)+(\a:\r)$) {};
+    % optimal cluster 3
+    \foreach \a/\r in {20/0.3,90/0.33,150/0.28,200/0.35,270/0.3,330/0.34}
+      \node[pt] at ($(5.2,0.2)+(\a:\r)$) {};
+    \node[opt, label={[yshift=-1pt]below:$o_1$}] at (0,0) {};
+    \node[opt, label={[yshift=-1pt]below:$o_2$}] at (2.4,0) {};
+    \node[opt, label={[yshift=-1pt]below:$o_3$}] at (5.2,0.2) {};
+    \node[cur, label=above:$c_1$] (c1) at (1.2,0.15) {};
+    \node[cur, label=above:$c_2$] (c2) at (4.95,0.55) {};
+    \node[cur, label=above:$c_3$] (c3) at (5.45,0.5) {};
+    \draw[densely dashed, -{Latex[length=1.4mm]}] (c1) -- (0.12,0.04);
+    \draw[densely dashed, -{Latex[length=1.4mm]}] (c1) -- (2.28,0.04);
+    \draw[densely dashed, -{Latex[length=1.4mm]}] (c3) -- (5.27,0.27);
+  \end{tikzpicture}
+  \caption{Capture relation used in the analysis. Crosses are optimal
+  centers, black dots current centers, and dashed arrows point from a current
+  center to the optimal centers it captures. Center $c_1$ captures $o_1$ and
+  $o_2$, and $c_2$ captures nothing (it is lonely). Moving $c_1$ into either
+  cluster abandons the other, so no single swap helps much. The 2-swap
+  $\mathrm{In}=\{q_1,q_2\}$ with $q_i$ near $o_i$ and
+  $\mathrm{Out}=\{c_1,c_2\}$ serves all three clusters.}
+  \label{fig:capture}
+\end{figure}
+
+\subsubsection{Greedy removal (MSLS-G)}
+
+\textit{What.} MSLS-G replaces~\eqref{eq:exhaustive} by $p$ greedy deletions.
+For a pool $U$, let $a_U(x)$ be the nearest center of $x$ in $U$, and let
+$d_1^U(x)$ and $d_2^U(x)$ be the squared distances from $x$ to its nearest
+and second-nearest centers in $U$. The removal loss of $c\in U$ is
+\begin{equation}
+  L_U(c)=\sum_{x\in P:\ a_U(x)=c}\bigl(d_2^U(x)-d_1^U(x)\bigr)\ \ge 0 .
   \label{eq:removal-cost}
 \end{equation}
-Remove the $c$ minimizing~\eqref{eq:removal-cost} and update $S$ before
-the next deletion. With $p=1$, greedy and exhaustive removal both
-reduce to SSLS.
+Each term is the extra cost a point pays when its center disappears and it
+moves to its runner-up. Points served by other centers are unaffected, so
+$\mathrm{cost}(P,U\setminus\{c\})=\mathrm{cost}(P,U)+L_U(c)$ holds exactly.
+MSLS-G deletes $c^\ast=\arg\min_c L_U(c)$, sets $U\gets U\setminus\{c^\ast\}$,
+recomputes the losses, and repeats $p$ times (lines~8--11 of
+Algorithm~\ref{alg:msls}).
 
-\todo{Add pseudocode and document ties, duplicate candidate draws, and
-empty-cluster handling during Lloyd refinement. Verify on small
-examples that swaps retain $k$ centers and never increase $F$.}
+\textit{Why.} Exhaustive search costs $\Theta(k^p)$ subset evaluations per
+step, which is impractical at the swap sizes used in the experiments
+($p\le10$, $k=25$ gives $\binom{35}{10}\approx1.8\times10^8$). Greedy
+deletion needs only $p$ loss evaluations. The paper reports that on 1\%
+subsamples the two rules reach comparable costs for $p\in\{2,3\}$.
 
-\subsection{Approximation Guarantees and Complexity}
+\textit{How it differs.} The identity above makes each greedy deletion
+optimal for one removal, but a sequence of optimal single removals need not
+give the optimal $p$-subset. For example, two nearby centers may each have a
+small loss while removing both is expensive; the recomputation after each
+deletion handles this case. The reverse case remains: a pair whose joint
+removal is cheap can be missed if neither member is the cheapest single
+removal. For $p=1$ the two rules coincide and MSLS-G is exactly SSLS. The
+guarantees of Theorem~3 are proved for the exhaustive rule only; MSLS-G is a
+heuristic justified by experiments.
 
-Theorem~3 bounds exhaustive $p$-swap MSLS by $\eta_p^2+\delta$ with
-constant probability, for any fixed $\delta>0$, where $\eta_p$ is the
-positive root of~\eqref{eq:eta}~\cite{beretta2023multiswap}.
+\subsubsection{Acceptance rule}
+
+\textit{What.} A trial solution $C'$ replaces $C$ only if
+$\mathrm{cost}(P,C')<\mathrm{cost}(P,C)$.
+
+\textit{Why.} The analysis needs a non-increasing cost: once the ratio
+$\eta_p^2+\delta$ is reached, later steps cannot lose it. Exhaustive removal
+can always fall back to the current $C$, but greedy removal cannot. The
+explicit test matters for MSLS-G, whose trial set may be worse than $C$.
+
+\textit{How.} The test uses the exact cost~\eqref{eq:cost}. With cached
+distances to $U$, the trial cost is the sum of $d_1^{C'}(x)$ over all points,
+which takes $O(n)$ time once the deletions are known.
+
+\subsubsection{Averaged candidate centers (Section~4 of the paper)}
+\label{sec:comp-average}
+
+\textit{What.} This variant keeps the sampling and enumeration of MSLS but
+does not insert the sampled points $q_i$ themselves. For each $q_i$ that
+survives in $T=(C\cup Q)\setminus\mathrm{Out}$, a subroutine
+\textsc{Apx-Centers}$(T)$ returns a list of candidate points $\hat o_i$, which
+are weighted averages of sampled points. The algorithm swaps in the best
+candidate tuple.
+
+\textit{Why.} A data point in the core of $O_i^\star$ may still lie at
+distance about $\rho_i$ from $o_i$. By Lemma~1 such a point costs
+$\mathrm{cost}(O_i^\star,q_i)\approx 2\,\mathrm{OPT}_i$, while a point near the
+mean costs $\mathrm{OPT}_i$. This factor of $2$ keeps the MSLS bound at
+$10.47$ rather than $9$ (Section~\ref{sec:theory}). Averages of several points can lie
+near $o_i$ even when no data point does.
+
+\textit{How.} For a surviving $q_1$, the subroutine guesses the radius
+$\rho\in\{1,(1+\varepsilon),\dots,(1+\varepsilon)^{\lceil\log_{1+\varepsilon}\Delta\rceil}\}$
+after rescaling distances into $[1,\Delta]$. It partitions $P$ into far points
+$\mathcal{F}=\{x:\mathrm{cost}(x,q_1)>\rho^2/\varepsilon^3\}$, close points
+$\mathcal{K}=\{x\notin\mathcal{F}:\mathrm{cost}(x,T)\le\varepsilon^3\rho^2\}$
+and nice points $\mathcal{N}=P\setminus(\mathcal{K}\cup\mathcal{F})$. It
+draws a uniform sample $Y\subseteq\mathcal{N}$ of size $\Theta(1/\varepsilon)$
+and outputs, for all weight tuples,
 \begin{equation}
-  \eta_p^2-(2+2/p)\eta_p-(4+2/p)=0.
+  \hat o_1(\alpha_0,\dots,\alpha_s)=
+  \frac{\alpha_0\,\mu(Y)+\sum_{i=1}^{s}\alpha_i q_i}{\sum_{i=0}^{s}\alpha_i},
+  \label{eq:apx-center}
+\end{equation}
+with $\alpha_i\in\{1,(1-\varepsilon),\dots,(1-\varepsilon)^{\lceil\log_{1-\varepsilon}\varepsilon^7\rceil}\}\cup\{0\}$
+and $s=|Q\setminus\mathrm{Out}|\le p$. Here $\alpha_0$ estimates the fraction
+of $O_1^\star$ in the nice set, whose mean $\mu(Y)$ approximates, and
+$\alpha_i$ estimates the fraction of $O_1^\star$ that sits very close to
+$q_i$ and can be treated as if it were located at $q_i$. Far points are
+ignored because moving the center slightly changes their cost by only a
+$1\pm O(\varepsilon)$ factor (Lemma~23 of the paper). Since the weights lie
+on a geometric grid, the list has $2^{\mathrm{poly}(1/\varepsilon)}\log\Delta$
+entries per $q_i$, and the Cartesian product over $s\le p=\Theta(1/\varepsilon)$
+points has $2^{\mathrm{poly}(1/\varepsilon)}\log^{O(1/\varepsilon)}\Delta$
+entries. The paper uses this variant only to prove Theorem~12 and does not
+implement it.
+
+\subsubsection{Lloyd refinement}
+
+\textit{What.} After local search, the experiments optionally run Lloyd
+iterations~\cite{lloyd1982quantization}: assign each point to $C[x]$, then
+move each center to the mean of its cluster.
+
+\textit{Why.} MSLS keeps centers at data points, while the best center of a
+fixed cluster is its mean (Lemma~1). Lloyd steps remove this restriction.
+The experiments measure how much of the local-search gain survives this
+refinement.
+
+\textit{How.} Neither step increases the cost: the assignment step lowers
+each point's cost, and the update step solves each cluster's 1-mean problem
+exactly by Lemma~1. One iteration takes $O(nkd)$ time. Our convention is
+that a cluster that becomes empty keeps its previous center.
+
+\subsection{Theoretical Properties}
+\label{sec:theory}
+
+\begin{paperresult}{Lemma 1 (folklore)}
+For a finite $Q\subset\mathbb{R}^d$ and any $y\in\mathbb{R}^d$,
+\begin{equation}
+  \mathrm{cost}(Q,y)=\mathrm{cost}\bigl(Q,\mu(Q)\bigr)+|Q|\,\|y-\mu(Q)\|^2 .
+  \label{eq:lemma1}
+\end{equation}
+\end{paperresult}
+\noindent\textit{Meaning.} This is the parallel-axis (bias-variance)
+identity. The cost of serving a group with one center equals the group's
+internal spread plus a penalty proportional to the squared offset of the
+center from the mean. It follows by expanding
+$\|x-y\|^2=\|x-\mu\|^2+2\langle x-\mu,\mu-y\rangle+\|\mu-y\|^2$ and noting that
+the middle terms sum to zero. Two consequences are used repeatedly. First, the
+mean is the unique best single center, which justifies the Lloyd update and
+the averaging of Section~\ref{sec:comp-average}. Second, a candidate inside
+$B(o_i,r\rho_i)$ serves $O_i^\star$ at cost at most $(1+r^2)\,\mathrm{OPT}_i$,
+since $\rho_i^2|O_i^\star|=\mathrm{OPT}_i$. For $r=1+\delta$ this is
+$(2+O(\delta))\,\mathrm{OPT}_i$, which is the source of the constant $2$ below.
+
+\begin{paperresult}{Lemma 2 (cores are hit)}
+Let $q$ be drawn from the $D^2$ distribution restricted to $O_i^\star$. If
+$\mathrm{cost}(O_i^\star,C)>(2+3\delta)\,\mathrm{OPT}_i$, then
+$\Pr[q\in\mathrm{core}(O_i^\star)]=\Omega_\delta(1)$.
+\end{paperresult}
+\noindent\textit{Meaning.} If an optimal cluster is served at more than
+about twice its optimal cost, a $D^2$ draw from that cluster lands near its
+mean with constant probability. Let
+$\alpha=\mathrm{cost}(O_i^\star,C)/\mathrm{OPT}_i$. By Lemma~1, every current
+center satisfies $\|c-o_i\|^2\ge(\alpha-1)\rho_i^2$. Every center is then far
+from the core, and each core point pays $\Omega_\delta(\alpha\rho_i^2)$.
+Markov's inequality on squared distances puts at most a $(1+\delta)^{-2}$
+fraction of $O_i^\star$ outside the core. Since the core holds many points
+and each of them pays a lot, it carries a constant fraction of the cluster's
+current cost, which is exactly its $D^2$ mass.
+
+\begin{paperresult}{Theorem 3 (MSLS guarantee)}
+For any constant $\delta>0$ and constant $p$, MSLS started from KM++ runs
+$O(k^p\log\log k)$ local-search steps in $\widetilde O(ndk^{2p})$ total
+time and, with constant probability, returns $C$ with
+$\mathrm{ALG}\le(\eta_p^2+\delta)\,\mathrm{OPT}$, where $\eta_p$ is the positive
+root of
+\begin{equation}
+  \eta^2-\Bigl(2+\frac{2}{p}\Bigr)\eta-\Bigl(4+\frac{2}{p}\Bigr)=0 .
   \label{eq:eta}
 \end{equation}
-Corollaries~4 and 5 give bounds below $26.64$ for a single swap and
-below $10.48$ for sufficiently large constant $p$. By Lemma~6, when
-the cost exceeds the target ratio, a trial has
-probability $\Omega(k^{-(p-1)})$ of yielding a multiplicative cost
-reduction of $1-\Omega(1/k)$. Larger batches can enable stronger
-moves, but a useful combination becomes harder to sample.
+\end{paperresult}
+\noindent Solving~\eqref{eq:eta} gives the closed form
+\begin{equation}
+  \eta_p=1+\frac1p+\sqrt{5+\frac4p+\frac1{p^2}} ,
+  \label{eq:eta-closed}
+\end{equation}
+which decreases in $p$. For $p=1$, $\eta_1=2+\sqrt{10}$ and
+$\eta_1^2=14+4\sqrt{10}\approx26.65$ (Corollary~4). The earlier analyses of
+SSLS~\cite{lattanzi2019localsearch,choo2020few} gave constants in the
+thousands. The paper states the bound as ``$<26.64$'', but the exact value is
+$26.649$; we read this as a rounding slip. As $p\to\infty$, $\eta_p\to1+\sqrt5$ and
+$\eta_p^2\to6+2\sqrt5\approx10.47$ (Corollary~5). The convergence is slow: our
+computation shows $\eta_p^2<10.48$ only for $p\ge1560$, while
+Table~\ref{tab:ratios} shows that most of the gain is obtained for
+$p\le10$. Fig.~\ref{fig:ratios} plots $\eta_p^2$ next to the bound $\xi_p^2$
+of Kanungo et al., defined by
+\begin{equation}
+  \xi^2-\Bigl(2+\frac{2}{p}\Bigr)\xi-\Bigl(3+\frac{2}{p}\Bigr)=0
+  \ \Longrightarrow\ \xi_p=3+\frac2p .
+  \label{eq:xi}
+\end{equation}
+The only difference between~\eqref{eq:eta} and~\eqref{eq:xi} is the constant
+term, $4$ versus $3$. Step~5 of the proof sketch below shows where the extra
+unit comes from.
 
-Section~4 refines sampled candidates by averaging points to approximate
-optimal centroids that may lie outside $P$. Its Theorem~12 proves the
-$9+\varepsilon$ bound for that algorithm. MSLS-G uses greedy removals,
-which Section~5 assesses empirically.
+\begin{table}[tbp]
+  \caption{Approximation ratios as functions of the swap size $p$, ignoring
+    the additive $\delta$ or $\varepsilon$. MSLS uses data points as
+    candidates; Kanungo et al.\ allow any point in $\mathbb{R}^d$.}
+  \label{tab:ratios}
+  \centering
+  \footnotesize
+  \begin{tabular}{@{}lrrrrrrr@{}}
+    \toprule
+    $p$ & 1 & 2 & 3 & 4 & 7 & 10 & $\infty$ \\
+    \midrule
+    MSLS, $\eta_p^2$ & 26.65 & 17.58 & 14.99 & 13.78 & 12.30 & 11.74 & 10.47 \\
+    Kanungo, $\xi_p^2$ & 25.00 & 16.00 & 13.44 & 12.25 & 10.80 & 10.24 & 9.00 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
 
-For fixed $p$, Theorem~3 gives $\widetilde O(ndk^{2p})$ time using
-per-point sorted distance structures. Storing a dense distance array
-for the enlarged pool would require $O(n(k+p))$ additional memory.
-A direct exhaustive implementation that recomputes all distances for
-each survivor set would take $O\bigl(ndk\binom{k+p}{p}\bigr)$ per round.
-Greedy removal avoids that enumeration. \todo{Derive time and peak
-memory for our actual implementation, and compare with KM++ and SSLS.}
+\begin{figure}[tbp]
+  \centering
+  \begin{tikzpicture}
+    \begin{axis}[
+      width=\columnwidth, height=4.6cm,
+      xlabel={swap size $p$}, ylabel={approximation ratio},
+      xmin=0.5, xmax=10.5, ymin=7, ymax=28,
+      xtick={1,2,...,10}, ytick={9,10.47,15,20,25},
+      yticklabels={9,10.47,15,20,25},
+      tick label style={font=\scriptsize},
+      label style={font=\footnotesize},
+      legend style={font=\scriptsize, draw=none, fill=none,
+                    at={(0.98,0.97)}, anchor=north east},
+      grid=major, grid style={black!10}
+    ]
+      \addplot[thick, mark=*, mark size=1.4pt, samples at={1,...,10}]
+        {((1+1/x)+sqrt((1+1/x)^2+4+2/x))^2};
+      \addlegendentry{MSLS bound $\eta_p^2$}
+      \addplot[thick, densely dashed, mark=square*, mark size=1.3pt,
+               samples at={1,...,10}]
+        {(3+2/x)^2};
+      \addlegendentry{Kanungo et al.\ $\xi_p^2$}
+      \addplot[thin, black!50, domain=0.5:10.5] {10.472};
+      \addplot[thin, black!50, densely dotted, domain=0.5:10.5] {9};
+    \end{axis}
+  \end{tikzpicture}
+  \caption{Ratio bounds from~\eqref{eq:eta} and~\eqref{eq:xi}. Horizontal
+    lines mark the limits $6+2\sqrt5\approx10.47$ and $9$.}
+  \label{fig:ratios}
+\end{figure}
+
+\begin{paperresult}{Lemma 6 (one step succeeds often enough)}
+While $\mathrm{ALG}>(\eta_p^2+\delta)\,\mathrm{OPT}$, one MSLS step lowers
+the cost by a factor $1-\Omega(1/k)$ with probability $\Omega(k^{-(p-1)})$.
+\end{paperresult}
+\noindent\textit{From Lemma~6 to Theorem~3.} Call a step successful if it
+multiplies the cost by at most $1-\delta/k$. KM++ gives an $O(\log k)$ ratio
+with any desired constant probability by Markov's inequality. Lowering the
+ratio from $O(\log k)$ to $\eta_p^2+\delta$ needs $m$ successes with
+$(1-\delta/k)^m\,O(\log k)\le\eta_p^2$, so $m=O\bigl((k/\delta)\log\log k\bigr)$.
+Each step succeeds with probability $\Omega(k^{1-p})$. The number of steps
+until $m$ successes is then a negative binomial variable with mean
+$O(k^{p}\log\log k)$, and a concentration bound gives the same order with high
+probability. Failed steps cost time but never increase the cost.
+
+\textbf{Proof structure of Lemma~6.} The argument adapts Kanungo et
+al.~\cite{kanungo2004localsearch} to sampled candidates.
+\begin{enumerate}
+  \item \emph{Capture.} A current center $c$ captures $o_j$ if
+    $c=C[o_j]$. It is \emph{lonely} if it captures no optimal center and
+    \emph{busy} if it captures more than $p$. Optimal clusters with
+    current cost at most $\delta\,\mathrm{ALG}/k$ are dropped; together they
+    hold at most $\delta\,\mathrm{ALG}$.
+  \item \emph{Ideal swaps.} The paper builds a weighted family $\mathcal{W}$
+    of swaps $(\mathrm{In},\mathrm{Out})$ with $\mathrm{In}\subseteq O^\star$.
+    A center that captures $r\le p$ optimal centers is swapped out
+    together with $r-1$ lonely centers (Fig.~\ref{fig:capture}). A busy
+    center $c$ with captured set $A$, $|A|>p$, is never swapped out. Each
+    $o_j\in A$ is paired with each of $|A|-1$ lonely centers by a single swap
+    of weight $1/(|A|-1)$, so each of those lonely centers receives weight
+    $|A|/(|A|-1)\le1+1/p$. By Observation~7, every swap has
+    size at most $p$, every optimal center has total weight $1$, and every
+    current center has total weight at most $1+1/p$. The term $1/p$ comes
+    from the busy case and is the source of the $2/p$ terms
+    in~\eqref{eq:eta}.
+  \item \emph{Reassignment cost.} When $\mathrm{Out}$ is removed, a point
+    $x$ outside the new clusters is sent to $C[O^\star[x]]$, the current
+    center nearest to its optimal center. The construction guarantees this
+    center is not removed. Lemma~8 bounds the total cost of this rerouting,
+    \begin{equation}
+      \sum_{x\in P}\mathrm{cost}\bigl(x,C[O^\star[x]]\bigr)\le
+      2\,\mathrm{OPT}+\mathrm{ALG}+2\sqrt{\mathrm{ALG}\cdot\mathrm{OPT}},
+      \label{eq:lemma8}
+    \end{equation}
+    using Lemma~1, the triangle inequality
+    $\|O^\star[x]-C[x]\|\le\|O^\star[x]-x\|+\|x-C[x]\|$ and Cauchy--Schwarz.
+    Combined with the weights $1+1/p$, Lemma~9 bounds the weighted
+    reassignment cost by
+    $(2+2/p)(\mathrm{OPT}+\sqrt{\mathrm{ALG}\cdot\mathrm{OPT}})$.
+  \item \emph{Good and bad swaps.} An ideal swap is \emph{good} if
+    replacing each $o_i\in\mathrm{In}$ by any point of its core gives a cost
+    drop of at least $\delta\,\mathrm{ALG}/k$. Lemma~10 shows that if a swap
+    is bad, the clusters of $\mathrm{In}$ currently cost at most
+    $(2+\delta)$ times their optimum (Lemma~1 with core candidates) plus
+    the reassignment cost plus $\delta\,\mathrm{ALG}/k$.
+  \item \emph{Good cores carry mass.} Lemma~11 sums Lemma~10 over all bad
+    swaps. If the bad clusters held almost all of $\mathrm{ALG}$, then
+    \begin{equation}
+      \begin{split}
+      (1-2\delta)\mathrm{ALG}<{}&(2+\delta)\mathrm{OPT}+\delta\,\mathrm{ALG}\\
+      &+\Bigl(2+\frac2p\Bigr)\bigl(\mathrm{OPT}+\sqrt{\mathrm{ALG}\,\mathrm{OPT}}\bigr).
+      \end{split}
+      \label{eq:lemma11}
+    \end{equation}
+    Dividing by $\mathrm{OPT}$ and writing $\eta^2=\mathrm{ALG}/\mathrm{OPT}$
+    gives $\eta^2-(2+2/p)\eta-(4+2/p)\le O(\delta)$, which
+    contradicts $\eta>\eta_p$. The constant $4+2/p$ is the sum of
+    $2$ from core candidates and $2+2/p$ from rerouting. So whenever the
+    ratio exceeds $\eta_p^2+\delta$, the cores of good optimal clusters hold
+    a constant fraction of the $D^2$ mass.
+  \item \emph{Sampling a good swap.} The first draw lands in a good core
+    with probability $\Omega(1)$. Each of the other $s-1\le p-1$ optimal
+    centers of that swap holds at least $\delta\,\mathrm{ALG}/k$ of the
+    cost, so each subsequent draw hits its core with probability
+    $\Omega(1/k)$ by Lemma~2. The product is $\Omega(k^{-(p-1)})$. If
+    $s<p$, the exhaustive search removes the surplus draws again.
+\end{enumerate}
+
+\textbf{Interpretation.} The left side of~\eqref{eq:lemma11} is the current
+cost. The right side is what the ideal swaps would pay instead: about
+$2\,\mathrm{OPT}$ for serving each optimal cluster from a sampled point, plus
+the rerouting cost, which grows like $\sqrt{\mathrm{ALG}}$. When the current
+cost is larger than this, some good swap must exist, and the $D^2$ sampler
+finds it with probability $\Omega(k^{1-p})$. Larger $p$
+lowers the overcount from busy centers, but the success probability falls by
+a factor $k$ for every additional center that must be sampled correctly.
+
+\textbf{Reaching $9+\varepsilon$.} In the averaged variant of
+Section~\ref{sec:comp-average}, the candidates are \emph{perfect
+approximations}: each $\hat o_i$ satisfies
+$\mathrm{cost}(O_i^\star,(C\cup\{\hat o_i\})\setminus\mathrm{Out})\le
+(1+\varepsilon)\mathrm{OPT}_i+\varepsilon\,\mathrm{OPT}/k$. The factor $2+\delta$
+in step~5 becomes $1+\varepsilon$, so the constant term of the quadratic drops
+from $4+2/p$ to $3+2/p$, and~\eqref{eq:xi} follows. With $p=\Theta(1/\varepsilon)$
+this gives $\xi_p^2=(3+O(\varepsilon))^2=9+O(\varepsilon)$, which matches the
+locality gap of~\cite{kanungo2004localsearch}. Building such candidates rests
+on the sampling lemma below.
+
+\begin{paperresult}{Lemma 13 (Inaba et al.)}
+If $Y$ is a uniform sample of $m=1/(\varepsilon\delta)$ points from $Q$, then
+$\mathrm{cost}(Q,\mu(Y))\le(1+\varepsilon)\,\mathrm{cost}(Q,\mu(Q))$ with
+probability at least $1-\delta$.
+\end{paperresult}
+\noindent\textit{Meaning.} The sample mean is unbiased, and
+$\mathbb{E}\|\mu(Y)-\mu(Q)\|^2=\mathrm{cost}(Q,\mu(Q))/(m|Q|)$. By Markov's
+inequality the offset is at most $\varepsilon\,\mathrm{cost}(Q,\mu(Q))/|Q|$
+with probability $1-\delta$, and Lemma~1 converts this offset into a
+$(1+\varepsilon)$ cost factor. A constant number of points is enough to
+estimate a cluster center, as long as all of them come from that cluster.
+Meeting that condition without knowing the cluster is the hard part, and it
+is the job of \textsc{Apx-Centers}.
+
+\begin{paperresult}{Lemmas 14--15 and Theorem 12}
+If $\mathrm{ALG}>(9+O(\varepsilon))\mathrm{OPT}$, a step finds a good ideal
+swap with probability $k^{-O(1/\varepsilon)}2^{-\mathrm{poly}(1/\varepsilon)}$
+(Lemma~14), and \textsc{Apx-Centers} then outputs perfect approximations with
+probability $k^{-O(1/\varepsilon^2)}2^{-\mathrm{poly}(1/\varepsilon)}$
+(Lemma~15). Hence, for $n$ points with aspect ratio $\Delta$, a
+$(9+\varepsilon)$-approximation is found in time
+\begin{equation}
+  nd\cdot k^{O(\varepsilon^{-2})}\cdot\log^{O(1/\varepsilon)}(\Delta)\cdot
+  2^{\mathrm{poly}(1/\varepsilon)} .
+  \label{eq:thm12}
+\end{equation}
+\end{paperresult}
+\noindent\textit{Meaning.} Lemma~15 has a $k^{-O(1/\varepsilon)}$ factor for
+each of the $O(1/\varepsilon)$ centers, because all $\Theta(1/\varepsilon)$
+uniform draws from the nice set $\mathcal{N}$ must come from the target
+cluster, which holds a $\mathrm{poly}(\varepsilon)/k$ fraction of $\mathcal{N}$.
+The guarantee matches the best possible ratio for local search. The exponent
+of $k$, however, grows like $1/\varepsilon^2$. The degree of the polynomial
+in $k$ rises quickly as $\varepsilon$ shrinks, and the paper does not run this
+variant. The paper's
+statement of Theorem~12 prints the last factor as
+$2^{-\mathrm{poly}(1/\varepsilon)}$; the proof gives
+$2^{\mathrm{poly}(1/\varepsilon)}$, which we use here.
+
+\subsection{Complexity Analysis}
+\label{sec:complexity}
+
+Table~\ref{tab:complexity} compares the methods. All methods read the input,
+which takes $\Theta(nd)$ memory; the last column lists extra memory beyond the
+input and the $kd$ center coordinates. Rows marked $\dagger$ are our
+derivations for a direct implementation; the others restate the cited
+papers.
+
+\begin{table*}[tbp]
+  \caption{Time and extra memory. $T$ is the number of local-search steps,
+    $\binom{k+p}{p}=\Theta(k^p)$ for constant $p$, and $\widetilde O$ hides
+    polylogarithmic factors. $\dagger$: our derivation.}
+  \label{tab:complexity}
+  \centering
+  \footnotesize
+  \begin{tabularx}{\textwidth}{@{}lXlll@{}}
+    \toprule
+    Method & Steps / role & Time per step & Total time & Extra memory \\
+    \midrule
+    Lloyd~\cite{lloyd1982quantization} & refinement, per iteration
+      & $O(nkd)$ & $O(nkd)$ per iteration & $O(n)$ \\
+    KM++~\cite{arthur2007kmeanspp} & $k$ center draws
+      & $O(nd)$ & $O(nkd)$ & $O(n)$ \\
+    SSLS~\cite{lattanzi2019localsearch} & $O(k\log\log k)$ single swaps
+      & $O(nkd)$ & $O(nk^2d\log\log k)$ & $O(n)$ \\
+    MSLS (Theorem~3) & $O(k^p\log\log k)$ $p$-swaps
+      & $\widetilde O(ndk^{p-1})$ & $\widetilde O(ndk^{2p})$ & $O(nk)$ sorted dictionaries \\
+    MSLS, direct$^\dagger$ & $T$ $p$-swaps, cached distances
+      & $O\bigl(npd+nk\binom{k+p}{p}\bigr)$ & $O\bigl(T\,nk\binom{k+p}{p}\bigr)$ & $O(n(k+p))$ \\
+    MSLS-G$^\dagger$ & $T$ $p$-swaps, cached distances
+      & $O\bigl(np(d+k+p)\bigr)$ & $O\bigl(T\,np(d+k+p)\bigr)$ & $O(n(k+p))$ \\
+    Averaged MSLS (Theorem~12) & $p=\Theta(1/\varepsilon)$
+      & $nd\log^{O(1/\varepsilon)}\!\Delta\,2^{\mathrm{poly}(1/\varepsilon)}$
+      & Eq.~\eqref{eq:thm12} & not analyzed \\
+    Kanungo et al.~\cite{kanungo2004localsearch} & discretized $p$-swaps
+      & not stated & $(n\varepsilon^{-d})^{O(1/\varepsilon)}$ & not stated \\
+    \quad with coresets & reduced $n'$, $d'$
+      & not stated & $k^{O(\varepsilon^{-3}\log\varepsilon^{-1})}$ & not stated \\
+    \bottomrule
+  \end{tabularx}
+\end{table*}
+
+\textbf{Exhaustive MSLS.} Theorem~3 multiplies $O(k^p\log\log k)$ steps by
+$O(ndk^{p-1}\log k)$ time per step. The per-step bound comes from enumerating
+the $\Theta(k^{p-1})$ subsets $Z$ of size $p-1$ and doing a predecessor query
+of $O(\log k)$ per point and subset. The product is
+$\widetilde O(ndk^{2p-1}\log\log k)$, which the paper states as
+$\widetilde O(ndk^{2p})$. The algorithm description in the paper says that it
+runs ``$O(ndk^{p-1})$ local search steps'', which conflicts with the proof; we
+read this as the time per step. The sorted dictionaries store $k+p$ entries
+for each of the $n$ points, so the extra memory is $O(nk)$. For the averaged
+variant, the per-step bound in Table~\ref{tab:complexity} is the one given in
+the proof of Theorem~12. It omits the $k^{O(1/\varepsilon)}$ factor for
+enumerating $\mathrm{Out}$, which fits within the $k^{O(\varepsilon^{-2})}$
+factor of~\eqref{eq:thm12}.
+
+\textbf{MSLS-G.} The paper gives no bound for MSLS-G, so we derive one for
+the implementation we plan to use. It keeps an $n\times(k+p)$ matrix of
+squared distances from every point to every center in $U$.
+\begin{enumerate}
+  \item Sampling $p$ candidates from prefix sums takes $O(n+p\log n)$.
+  \item Distances from all points to the $p$ new candidates take $O(npd)$.
+  \item Each of the $p$ greedy deletions recomputes $d_1^U$, $d_2^U$ and
+    the losses~\eqref{eq:removal-cost} in $O(n(k+p))$, which gives
+    $O(np(k+p))$ for all deletions.
+  \item The trial cost is $\sum_x d_1^{C'}(x)$ in $O(n)$ time, and an
+    accepted swap only overwrites matrix columns.
+\end{enumerate}
+One step thus costs $O(np(d+k+p))$, compared with $O(nkd)$ for a Lloyd
+iteration. The first term, $npd$, is a fraction $p/k$ of a Lloyd iteration
+and dominates when $d$ is large. The second term, $np(k+p)$, does not depend
+on $d$. On low-dimensional data such as RNA ($d=8$) the greedy bookkeeping
+becomes the main cost. This fits the paper's remark that 15 MSLS-G steps with
+$p=10$ are cheaper than 10 Lloyd iterations on every dataset except RNA.
+Keeping only the two nearest centers of each point would cut the memory to
+$O(n)$. The worst-case time stays the same, though: deleting a point's
+nearest or second-nearest center forces a rescan of its $k+p$ distances.
+
+\textbf{Comparison with earlier methods.} KM++ and one Lloyd iteration both
+cost $O(nkd)$. SSLS adds $O(k\log\log k)$ steps of $O(nkd)$ each. Exhaustive
+MSLS is polynomial for constant $p$, but its time grows like $k^{2p}$ and it
+becomes impractical beyond small $p$. With the same distance cache, an SSLS
+step costs $O(n(d+k))$ and an MSLS-G step about $p$ times as much, with no
+enumeration at all. That is why the experiments can afford $p=10$. The
+averaged variant improves the ratio to $9+\varepsilon$ and has a better
+dependence on $k$ than the discretized local search of Kanungo et
+al.~\cite{kanungo2004localsearch}, but both remain far too slow to run.
+\todo{Measure wall-clock time per step and peak memory for KM++, SSLS and
+MSLS-G on both datasets and compare them with the bounds in
+Table~\ref{tab:complexity}.}
