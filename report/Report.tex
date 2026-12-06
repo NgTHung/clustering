@@ -12,10 +12,18 @@
 \usepackage{cite}
 \usepackage{graphicx}
 \usepackage{tikz}
-\usetikzlibrary{arrows.meta,positioning}
+\usetikzlibrary{arrows.meta,positioning,calc,shapes.misc}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.18}
+\usepackage{algorithm}
+\usepackage{algpseudocode}
 \usepackage[hidelinks]{hyperref}
 
 \newcommand{\todo}[1]{\textit{[#1]}}
+% Restated result from the paper, labelled with the paper's own numbering.
+\newenvironment{paperresult}[1]%
+  {\par\smallskip\noindent\textbf{#1.}\ \itshape\ignorespaces}%
+  {\par\smallskip}
 
 % Fill in the group ID and member names and student IDs.
 \title{Reproducing Multi-Swap $k$-Means++}
