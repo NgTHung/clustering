@@ -2,39 +2,51 @@
 
 \subsection{Background and Motivation}
 
-A palette of $k$ colors can compress an image by replacing every pixel
-with its nearest palette color. The $k$-means objective measures the
-resulting distortion in the chosen color space. A poor initial palette
-might give several centers to one shade and leave another shade poorly
-represented. Multi-Swap $k$-Means++ asks how much we can improve the
-starting centers before running Lloyd's refinement~\cite{beretta2023multiswap}.
+To store an image with fewer colors, we can replace every pixel with the
+closest color in a palette of size $k$. The $k$-means objective measures
+the distortion as the sum of squared distances between the original
+pixel colors and their palette colors. If several initial centers represent
+nearly the same shade, another shade may be left with no close match.
+Beretta et al.\ address this initialization problem by testing whether
+replacing several centers together can lower the cost before Lloyd
+refinement~\cite{beretta2023multiswap}.
 
 \subsection{Prior Methods}
 
-\textbf{Lloyd's algorithm.} Lloyd alternates between assigning points to
-their nearest centers and replacing each nonempty cluster's center with
-its mean~\cite{lloyd1982quantization}. Each update can reduce distortion,
-but the algorithm may settle in a poor solution when the initial centers
-allocate too much capacity to one region.
+Lloyd's algorithm alternates between assigning points to their nearest
+centers and moving each nonempty cluster's center to its
+mean~\cite{lloyd1982quantization}. Since each center moves according to the
+points currently assigned to it, Lloyd's algorithm can converge to a local
+minimum that still leaves some colors poorly represented.
 
-\textbf{$k$-means++ (KM++).} Arthur and Vassilvitskii sample new centers
-according to the squared distance from the nearest center already chosen
-\cite{arthur2007kmeanspp}. This favors poorly represented regions and
-gives an expected $O(\log k)$ approximation for seeding. Once a center
-has been chosen, the seeding procedure never revisits it.
+In $k$-means++ (KM++), Arthur and Vassilvitskii sample each new center with
+probability proportional to its squared distance from the nearest center
+already chosen~\cite{arthur2007kmeanspp}. Points far from the current
+centers are more likely to be picked, giving an expected $O(\log k)$
+approximation. Every pick is final during seeding, so a redundant early
+center still occupies one of the $k$ slots.
 
-\textbf{Single-swap local search (SSLS).} Lattanzi and Sohler add the
-best improving exchange for each sampled candidate, obtaining a constant
+Lattanzi and Sohler add single-swap local search (SSLS) after seeding.
+For each sampled candidate, they make the exchange that lowers the cost
+the most, if one exists. This gives a constant-factor
 approximation in expectation~\cite{lattanzi2019localsearch}. Choo et al.\
-show that a constant approximation holds with high probability using
-fewer local-search steps~\cite{choo2020few}. Checking one incoming center
-at a time limits the moves the search can exploit.
+obtain a constant-factor guarantee with high probability in fewer
+steps~\cite{choo2020few}. A search limited to single swaps can miss a
+lower-cost arrangement if two replacements only help when made together.
 
 \subsection{Contributions of the Paper}
 
-Beretta et al.\ tighten the single-swap analysis, derive a bound for
-simultaneous swaps, and use candidate averages to reach the $9+\varepsilon$
-threshold previously achieved by the local-search approach of Kanungo
-et al.~\cite{beretta2023multiswap,kanungo2004localsearch}. The experimental
-contribution is an evaluation of greedy center removal, a cheaper
-alternative to enumerating all removal sets.
+Beretta et al.\ tighten the approximation bound for single swaps and show
+how the bound improves as the number of centers allowed in a swap grows.
+Their algorithm samples several candidates in a round and can exchange
+several centers at once. A version that also forms new candidates by
+averaging sampled points achieves a $9+\varepsilon$ approximation,
+matching the guarantee of Kanungo et al.
+\cite{beretta2023multiswap,kanungo2004localsearch}.
+
+The paper also evaluates greedy removal, which removes one center at a
+time to avoid enumerating all removal sets. The authors compare greedy
+and exhaustive removal, then benchmark the greedy variant against KM++
+and SSLS. They measure clustering cost and runtime and check how much
+of the cost improvement remains after Lloyd
+refinement~\cite{beretta2023multiswap}.
