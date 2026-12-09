@@ -1,7 +1,7 @@
 \section{Experimental Reproduction}
 \label{sec:experiments}
 
-\subsection{Proposed Core Scope and Setup}
+\subsection{Core Scope and Setup}
 
 The two core experiments target the upper and lower rows of Fig.~2 in
 Beretta et al.~\cite[Sec.~5 and Fig.~2]{beretta2023multiswap}. Both use
@@ -21,12 +21,91 @@ curves are outside the proposed core scope.
     caption. The corresponding paragraph omits $p=10$.
 \end{enumerate}
 
-Use a separate marimo notebook for each experiment. Pair methods on
-common initial centers within each seed and log the initial, per-step,
-and final measurements in W\&B. Implement the algorithms from the paper,
-then cross-check the results against the authors' code. \todo{Record
-dataset files and checksums, feature selection, scaling order, seeds,
-environment, timing boundary, and the hardware used.}
+The two experiments use seeds 2026--2030 and share the same KM++
+centers across methods within each seed. Each run manifest records the
+raw file checksum, software versions, and hardware. The implementation
+uses one numerical-library thread and records elapsed wall-clock time
+with separate boundaries for KM++ initialization, swaps, and Lloyd
+updates. Each experiment is a separate Jupyter notebook, and all three
+notebooks were rerun in sequence from fresh kernels.
+
+We run two preprocessing variants, both with per-column min-max scaling
+over the full input. The \emph{features} variant follows the paper's
+description. KDD-BIO uses columns 4--77 of \texttt{bio\_train.dat}, and
+RNA uses $X_1$--$X_8$ of OpenML dataset~351 ($488{,}565\times8$). The
+\emph{author} variant reproduces the inputs of the public code. For RNA,
+we ported \texttt{clean\_and\_rescale} from the authors' repository and
+checked that our matrix equals its output exactly. The function parses
+the sparse ARFF rows by position, so it keeps the class label $Y$ as a
+ninth column and drops the 698 rows whose encoding omits a zero entry
+($487{,}867\times9$). The repository contains no KDD-BIO preprocessing.
+Of the options we tested with KM++ and ten Lloyd updates (74 features,
+74 features plus the class, and all 77 columns), only all 77 columns came
+within 1\% of the published KM++ cost. We therefore use all 77 columns,
+including the block ID, example ID, and class. This KDD-BIO choice is
+inferred and not documented by the authors.
+
+On both full datasets, scikit-learn's Lloyd implementation also
+matched our ten-iteration KM++ baselines for all five starting sets
+within a relative tolerance of $10^{-11}$.
+
+\begin{table*}[t]
+  \caption{Mean costs over five seeds at the Figure~2 checkpoints under
+    the two preprocessing variants, with relative deviations
+    $e_{\mathrm{rel}}$~\eqref{eq:relative-gap} in percent. Paper values
+    are visual readings of the plotted means~\cite[Fig.~2]{beretta2023multiswap}.
+    Numeric seeder entries give the swap size $p$ of MSLS-G. The upper-row
+    KM++ reference is one by normalization.}
+  \label{tab:reproduction}
+  \centering
+  \footnotesize
+  \setlength{\tabcolsep}{4pt}
+  \begin{tabular}{@{}llrrrrrrrrrr@{}}
+    \toprule
+    & & \multicolumn{5}{c}{Normalized cost after 50 swap rounds}
+      & \multicolumn{5}{c}{Raw cost after 10 Lloyd updates} \\
+    \cmidrule(lr){3-7}\cmidrule(lr){8-12}
+    & & & \multicolumn{2}{c}{\emph{features}} & \multicolumn{2}{c}{\emph{author}}
+      & & \multicolumn{2}{c}{\emph{features}} & \multicolumn{2}{c}{\emph{author}} \\
+    \cmidrule(lr){4-5}\cmidrule(lr){6-7}\cmidrule(lr){9-10}\cmidrule(lr){11-12}
+    Dataset & Seeder & Paper & Group & $e_{\mathrm{rel}}$ & Group & $e_{\mathrm{rel}}$
+      & Paper & Group & $e_{\mathrm{rel}}$ & Group & $e_{\mathrm{rel}}$ \\
+    \midrule
+    KDD-BIO & KM++ & 1.00 & 1.000 & 0.00 & 1.000 & 0.00 & 34900 & 29027 & 16.83 & 34810 & 0.26 \\
+            & 1    & 0.89 & 0.910 & 2.22 & 0.901 & 1.20 & 34800 & 28953 & 16.80 & 34742 & 0.17 \\
+            & 4    & 0.83 & 0.852 & 2.60 & 0.844 & 1.63 & 34700 & 28784 & 17.05 & 34590 & 0.32 \\
+            & 7    & 0.82 & 0.841 & 2.51 & 0.830 & 1.15 & 34700 & 28779 & 17.06 & 34558 & 0.41 \\
+            & 10   & 0.81 & 0.830 & 2.45 & 0.825 & 1.85 & 34650 & 28856 & 16.72 & 34544 & 0.31 \\
+    \addlinespace
+    RNA     & KM++ & 1.00 & 1.000 & 0.00 & 1.000 & 0.00 & 22550 & 17522 & 22.30 & 22161 & 1.73 \\
+            & 1    & 0.80 & 0.816 & 2.05 & 0.756 & 5.54 & 22000 & 17012 & 22.67 & 21792 & 0.95 \\
+            & 4    & 0.74 & 0.748 & 1.01 & 0.693 & 6.41 & 21550 & 17024 & 21.00 & 21405 & 0.68 \\
+            & 7    & 0.72 & 0.733 & 1.83 & 0.671 & 6.85 & 21450 & 16844 & 21.47 & 21329 & 0.56 \\
+            & 10   & 0.71 & 0.727 & 2.36 & 0.663 & 6.66 & 21500 & 16883 & 21.47 & 21605 & 0.49 \\
+    \bottomrule
+  \end{tabular}
+\end{table*}
+
+\begin{table}[!t]
+  \caption{Mean internal clustering metrics after ten Lloyd updates
+    (\emph{features} / \emph{author} preprocessing). S denotes Silhouette,
+    DB Davies--Bouldin, and CH Calinski--Harabasz. Higher S and CH and lower
+    DB are preferable.}
+  \label{tab:reproduction-quality}
+  \centering
+  \footnotesize
+  \setlength{\tabcolsep}{3pt}
+  \begin{tabular}{@{}llrrr@{}}
+    \toprule
+    Dataset & Seeder & S & DB & CH \\
+    \midrule
+    KDD-BIO & KM++ & 0.030 / 0.053 & 3.062 / 2.755 & 4402 / 7347 \\
+    KDD-BIO & $p=7$ & 0.033 / 0.053 & 2.988 / 2.690 & 4488 / 7442 \\
+    RNA & KM++ & 0.154 / 0.192 & 1.496 / 1.401 & 111355 / 182803 \\
+    RNA & $p=7$ & 0.163 / 0.196 & 1.408 / 1.362 & 116534 / 190488 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
 
 \subsection{Metrics and Relative Deviation}
 
@@ -53,36 +132,123 @@ in the paper or its underlying data.
 
 \subsection{Main Results and Discrepancy Analysis}
 
-Table~\ref{tab:reproduction} provides a first comparison grid. The
-upper-row endpoints are approximate readings from the original plots,
-rounded to two decimals. Use exact source values if available and
-retain the provenance of any digitized points.
+Table~\ref{tab:reproduction} compares the five-run mean costs at both
+checkpoints. With the \emph{features} inputs, the normalized MSLS-G
+endpoints after 50 swap rounds lie 1.0--2.6\% above the paper, and
+$p=10$ is 17.0\% and 27.3\% below KM++ on KDD-BIO and RNA. The ordering
+of the swap sizes matches Fig.~2 on both datasets. After Lloyd, $p=7$
+gives the lowest mean, but the gain over KM++ narrows to 0.9\% on KDD-BIO
+and 3.9\% on RNA, as in the paper.
 
-\begin{table}[tbp]
-  \caption{Example checkpoints from Fig.~2~\cite{beretta2023multiswap}.
-    All rows use MSLS-G with $k=25$. LS denotes local search.}
-  \label{tab:reproduction}
+The raw post-Lloyd costs under \emph{features} are 16.7--17.1\% (KDD-BIO)
+and 21.0--22.7\% (RNA) below the plotted values for every seeder. The
+shift already appears for plain KM++, which involves no local search, so
+it cannot come from MSLS-G. Section~\ref{sec:matched-author} shows that
+our code and the authors' code give the same costs on identical inputs.
+The remaining candidate is the input matrix. With the \emph{author}
+inputs, the raw Lloyd costs fall within 0.2--0.4\% of the paper on
+KDD-BIO and 0.5--1.7\% on RNA. These deviations are comparable to the
+reading precision of the plot and to the seed-to-seed standard deviation,
+which is 117--169 cost units on KDD-BIO and 64--601 on RNA. We conclude
+that the published raw costs were computed on these inputs. On RNA, the
+class label entered the clustering, and the KDD-BIO evidence suggests
+the same for the identifier and class columns.
+
+The two variants differ in one respect. On RNA, the \emph{author} inputs
+lower the normalized swap endpoints to 0.66--0.76, which is 5.5--6.9\%
+below the paper, whereas the \emph{features} inputs stay within 2.4\%.
+One possible explanation is the binary label column. After scaling, it
+separates the two classes by one full unit, which may let swaps find
+larger gains. Several factors remain unknown: the seeds, the number of
+runs averaged in the plots, and the exact files read by the driver. We
+therefore treat this gap as unexplained. Ranking and relative gains are
+consistent under both variants, and we take the \emph{features} variant
+as the faithful reproduction of the stated method.
+
+Mean wall-clock time per swap with \emph{features} increased from 0.187
+to 0.305 seconds on KDD-BIO and from 0.471 to 0.715 seconds on RNA as $p$
+rose from 1 to 10. The paper's corresponding ranges were 0.03--0.13 and
+0.12--0.43 seconds. The mean time per KM++-initialized Lloyd update was
+0.309 seconds on KDD-BIO and 0.183 seconds on RNA, versus the figure's
+references of 0.19 and 0.56 seconds. The authors' driver measures CPU
+time for entire phases on different hardware with a different
+implementation, so the time deviations of 55--524\% are descriptive.
+They do not test correctness. Hardware cannot explain the cost
+deviations, because the costs are deterministic given the inputs and
+random draws.
+
+Table~\ref{tab:reproduction-quality} adds the three internal metrics
+for the plain KM++ and $p=7$ MSLS-G initializations after Lloyd, where $p=7$ denotes MSLS-G. MSLS-G
+improves at least two of the three metrics in every case. The notebooks
+export all configurations and five-run cost trajectories, with standard
+deviations, timings, and offline W\&B records.
+
+\subsection{Matched Comparison with the Authors' Code}
+\label{sec:matched-author}
+
+We cloned the public implementation at commit \texttt{d1b2c67} and ran
+its original KM++, greedy local search, and Lloyd functions before
+running our independent implementation for each seed. Both received the
+same scaled input, first-center index, and random uniforms for $D^2$
+sampling. The harness translates those uniforms for the authors'
+reverse cumulative sampler. Each implementation computes its own
+assignments, costs, and center updates.
+
+We used fixed 1\% subsamples of KDD-BIO (1,457 rows) and RNA (4,885
+rows) after scaling and ran the full iteration schedule at $k=25$ for
+seeds 2026--2030. We also used a shorter check on the two full inputs
+with seed 2026, one $p=10$ swap round, and one Lloyd update from each
+of KM++ and the resulting swap centers. The original Fig.~2 seeds
+and the exact prepared inputs remain unavailable.
+
+Table~\ref{tab:matched-author} shows the end points for $p=10$ on
+the 1\% subsamples. Across all configurations and all 2,600
+checkpoints, the largest absolute cost differences were
+$1.42\times10^{-12}$ on KDD-BIO and $1.25\times10^{-12}$ on RNA.
+These differences are consistent with floating-point summation.
+The $p=10$ search took a mean of 5.64 versus 0.166 seconds on
+KDD-BIO and 22.80 versus 0.380 seconds on RNA for the authors' code
+and our code, respectively. These timings cover 50 rounds per seed,
+exclude data loading and preprocessing, and measure the two
+implementations on the same machine with one numerical-library thread.
+
+In the short full-input check, the maximum absolute differences
+were $7.64\times10^{-10}$ (KDD-BIO) and $4.69\times10^{-10}$ (RNA).
+The post-swap costs agreed to six decimal places at $44{,}455.939346$
+and $24{,}748.008520$, respectively. Agreement under these conditions
+supports the independent implementation. Any difference from the
+published Fig.~2 values must therefore come from the inputs or the
+unpublished seeds, not from the algorithm. The preprocessing analysis
+above identifies the inputs as the main source.
+
+The paper does not fix every setting. Figure~2 uses 100\% of each
+dataset, five repetitions, and $k=25$. The 1\% uniform samples appear
+only in the MSLS versus MSLS-G comparison (Figs.~1 and~4), and a 10\%
+RNA sample appears only for $k=50$ in the appendix. The seeds are not
+published, and the public code calls Python's 	exttt{random} without a
+seed, so the original runs cannot be replayed. The assignment asks for a
+comparison with the original code but does not prescribe its sample size.
+Running the authors' code for the full Fig.~2 schedule on all rows would
+take an estimated 13--15 hours on our machine. The matched 1\% runs and
+the full-input pass test the same functions at a fraction of this cost.
+
+\begin{table}[!t]
+  \caption{Mean costs over five seeds for matched $p=10$ runs on the
+    fixed 1\% samples. The Lloyd runs start at swap round 15.}
+  \label{tab:matched-author}
   \centering
   \footnotesize
-  \begin{tabularx}{\columnwidth}{@{}Xlrrrr@{}}
+  \begin{tabular}{@{}llrr@{}}
     \toprule
-    Dataset & Step & $p$ & Paper & Group & $e_{\mathrm{rel}}$ \\
+    Dataset & Checkpoint & Authors' code & Group code \\
     \midrule
-    KDD-BIO & LS 50 & 1  & $\sim 0.89$ & -- & -- \\
-    KDD-BIO & LS 50 & 10 & $\sim 0.81$ & -- & -- \\
-    RNA     & LS 50 & 1  & $\sim 0.80$ & -- & -- \\
-    RNA     & LS 50 & 10 & $\sim 0.71$ & -- & -- \\
-    KDD-BIO & Lloyd 10 & 10 & -- & -- & -- \\
-    RNA     & Lloyd 10 & 10 & -- & -- & -- \\
+    KDD-BIO & Swap 50  & 374.099686 & 374.099686 \\
+    KDD-BIO & Lloyd 10 & 277.101252 & 277.101252 \\
+    RNA     & Swap 50  & 191.925743 & 191.925743 \\
+    RNA     & Lloyd 10 & 164.445667 & 164.445667 \\
     \bottomrule
-  \end{tabularx}
+  \end{tabular}
 \end{table}
-
-\todo{Extend the grid to include all swap sizes and the KM++ baseline,
-then add the reproduced trajectories. Investigate material deviations
-using data/preprocessing checks, matched initial centers, candidate
-sampling, and the authors' implementation. Link run records and
-discuss timing differences in light of hardware and implementation.}
 
 \subsection{Candidate Sampling Ablation}
 
