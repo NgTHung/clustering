@@ -11,6 +11,124 @@ The report draft is [Report.pdf](Report.pdf). The LaTeX entry point is
 [`report/sections/`](report/sections/) and BibTeX entries in
 [report/references.bib](report/references.bib).
 
+## Reproduce the experiments
+
+Each experiment has its own Jupyter notebook (`.ipynb`) with a markdown
+cell before every step and the outputs of a clean run. Open it in Google
+Colab or Jupyter. Molab has a waitlist, so the instructor allowed Colab and
+plain Jupyter notebooks instead of marimo.
+
+| # | Experiment | Notebook | Paper protocol |
+| --- | --- | --- | --- |
+| 1 | Cost and runtime over swaps | [01_swap_rounds.ipynb](notebooks/01_swap_rounds.ipynb) | Figure 2, upper row. KM++ then 50 MSLS-G rounds, $p \in \{1,4,7,10\}$, $k=25$, normalized by the mean initial KM++ cost |
+| 2 | Cost after Lloyd | [02_lloyd_refinement.ipynb](notebooks/02_lloyd_refinement.ipynb) | Figure 2, lower row. Ten Lloyd updates from KM++ or from MSLS-G after 15 rounds |
+| 3 | Matched comparison with the authors' code | [03_author_comparison.ipynb](notebooks/03_author_comparison.ipynb) | Same inputs and random draws in both implementations |
+
+Experiments 1 and 2 use five paired seeds (2026–2030). Within a seed,
+every method starts from the same KM++ centers. Both experiments run two
+preprocessing variants:
+
+- `features` follows the paper's description: the 74 KDD-BIO features and
+  RNA X1–X8, with min-max scaling.
+- `author` reproduces the inputs behind the published raw costs. For RNA,
+  this is the authors' `clean_and_rescale`, which keeps the class column
+  and drops the 698 rows whose sparse encoding omits a zero. For KDD-BIO,
+  all 77 columns are kept. The authors did not publish this step for
+  KDD-BIO, and it is inferred from the costs.
+
+### Google Colab
+
+Use a CPU runtime and choose **Runtime → Run all**. The first cell finds
+the project. If the project is not present, the cell clones this
+repository into `/content/clustering`. While the repository is still
+private, first upload `clustering-colab.zip` to `/content`. The
+first cell installs W&B and tqdm if missing, and every notebook
+downloads its datasets from the public sources. Expected runtimes on one
+core are 20–40 minutes for Experiment 1, 15–30 minutes for Experiment 2
+and about 15 minutes for Experiment 3. Before Run all, a quick check on
+synthetic data can be run from a new first cell.
+
+~~~python
+import os; os.environ["CLUSTERING_PROFILE"] = "smoke"
+~~~
+
+### Local setup
+
+Run these commands from the repository root in PowerShell. The pinned
+environment uses Python 3.12 and [uv](https://docs.astral.sh/uv/). The
+code itself needs Python 3.9 or newer.
+
+~~~powershell
+uv venv --python 3.12
+uv pip install --python .venv/Scripts/python.exe -r requirements.txt
+.venv/Scripts/python.exe -m unittest discover -s tests -v
+~~~
+
+Open a notebook in VS Code or Jupyter with the `.venv` kernel and choose
+**Run all**. By default, notebooks run the
+full paper profile. Set `$env:CLUSTERING_PROFILE = 'smoke'` first for a
+one-minute check. `CLUSTERING_DATASET` (`kdd-bio` or `rna`),
+`CLUSTERING_PREPROCESSING` (`features` or `author`), `WANDB_MODE`,
+`CLUSTERING_DATA_DIR` and `CLUSTERING_OUTPUT_DIR` narrow or redirect a run.
+
+### Clean rerun
+
+This command runs every notebook top to bottom in a fresh kernel, as the
+assignment requires before submission. It saves the outputs into
+`notebooks/01_*.ipynb` to `03_*.ipynb` and writes the source archive
+`results/clustering-colab.zip` for Colab. The full run takes about one hour.
+
+~~~powershell
+.venv/Scripts/python.exe -m src.run_notebooks
+~~~
+
+### Data
+
+The downloader uses [the KDD Cup 2004 archive](https://www.kdd.org/kdd-cup/view/kdd-cup-2004/Data)
+(`bio_train.dat`, 145,751 rows) and [OpenML dataset 351](https://www.openml.org/search?type=data&id=351)
+(`codrna.sparse_arff`, 488,565 rows). Files go in `data/`, and
+`run.json` records their SHA-256 checksums. The loader checks the row and
+column counts for each preprocessing variant.
+
+### Outputs
+
+Each run writes to `results/paper/<experiment>/<dataset>/<preprocessing>/`.
+
+| File | Contents |
+| --- | --- |
+| trajectory.csv | Per-seed cost and time at each step, plus swap acceptance where applicable |
+| endpoints.csv | Per-seed final cost, initial cost, phase times, accepted swaps, and three clustering metrics |
+| curves.csv and curves.png | Mean and population standard deviation, and the resulting plot |
+| comparison.csv | Paper and group checkpoint values, with absolute relative deviation in percent |
+| run.json | Dataset checksum, seeds, preprocessing, software versions, hardware, and run configuration |
+
+Silhouette uses a fixed sample of 2,000 rows per dataset. Davies–Bouldin
+and Calinski–Harabasz use all rows. Figure 2's cost endpoints are
+approximate readings. Runtime references are the printed annotations.
+The paper gives no internal clustering metrics.
+
+Experiment 3 writes `results/author-matched/` (1% sample, five seeds, full
+schedule) and `results/author-full-check/` (all rows, one pass per phase).
+It clones the [authors' repository](https://github.com/lorenzo2beretta/multi-swap-k-means-pp)
+at commit `d1b2c67` into `results/author-upstream/` and imports it
+unmodified, for comparison only. The same check is available from the
+command line with `python -m src.compare_author results/author-upstream --help`.
+
+### W&B offline runs
+
+Every run is tracked offline, with its configuration, seeds, metrics and
+a descriptive run name. When ready to publish, log in to the team's W&B
+account and sync the offline runs. Replace `TEAM_ENTITY` and
+`PUBLIC_PROJECT` with the team's values.
+
+~~~powershell
+.venv/Scripts/wandb.exe login
+Get-ChildItem results/paper, results/author-matched, results/author-full-check -Recurse -Directory -Filter 'offline-run-*' |
+    ForEach-Object {
+        .venv/Scripts/wandb.exe sync --entity TEAM_ENTITY --project PUBLIC_PROJECT $_.FullName
+    }
+~~~
+
 ## Build the report
 
 Run this command from the project root with [Tectonic](https://tectonic-typesetting.github.io/).
@@ -32,8 +150,5 @@ conference mode, following the [official IEEE LaTeX template](https://www.overle
   with the measured results and cite any additional sources with `\cite{...}`.
 - Draw your own figures. Add captions and in-text references for every figure
   and table. Number equations and define each symbol in the text.
-- Add the team roster, contribution breakdown, setup and run instructions,
-  a notebook-to-Molab-and-W&B mapping,
-  and the public W&B project link to this README. Link large datasets hosted on
-  Hugging Face or Kaggle, if applicable. Check that each marimo notebook passes
-  Run All before submission.
+- Add the team roster and contribution breakdown to this README. After
+  the repository is public, add the Open in Colab links and verify Run all in Colab.
