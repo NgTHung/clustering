@@ -8,4 +8,3 @@ scikit-learn==1.9.1
 scipy==1.18.1
 threadpoolctl==3.8.0
 tqdm==4.70.1
-wandb==0.31.3

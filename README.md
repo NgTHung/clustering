@@ -42,7 +42,7 @@ Use a CPU runtime and choose **Runtime → Run all**. The first cell finds
 the project. If the project is not present, the cell clones this
 repository into `/content/clustering`. While the repository is still
 private, first upload `clustering-colab.zip` to `/content`. The
-first cell installs W&B and tqdm if missing, and every notebook
+first cell installs tqdm if missing, and every notebook
 downloads its datasets from the public sources. Expected runtimes on one
 core are 20–40 minutes for Experiment 1, 15–30 minutes for Experiment 2
 and about 15 minutes for Experiment 3. Before Run all, a quick check on
@@ -68,7 +68,7 @@ Open a notebook in VS Code or Jupyter with the `.venv` kernel and choose
 **Run all**. By default, notebooks run the
 full paper profile. Set `$env:CLUSTERING_PROFILE = 'smoke'` first for a
 one-minute check. `CLUSTERING_DATASET` (`kdd-bio` or `rna`),
-`CLUSTERING_PREPROCESSING` (`features` or `author`), `WANDB_MODE`,
+`CLUSTERING_PREPROCESSING` (`features` or `author`),
 `CLUSTERING_DATA_DIR` and `CLUSTERING_OUTPUT_DIR` narrow or redirect a run.
 
 ### Clean rerun
@@ -113,21 +113,6 @@ It clones the [authors' repository](https://github.com/lorenzo2beretta/multi-swa
 at commit `d1b2c67` into `results/author-upstream/` and imports it
 unmodified, for comparison only. The same check is available from the
 command line with `python -m src.compare_author results/author-upstream --help`.
-
-### W&B offline runs
-
-Every run is tracked offline, with its configuration, seeds, metrics and
-a descriptive run name. When ready to publish, log in to the team's W&B
-account and sync the offline runs. Replace `TEAM_ENTITY` and
-`PUBLIC_PROJECT` with the team's values.
-
-~~~powershell
-.venv/Scripts/wandb.exe login
-Get-ChildItem results/paper, results/author-matched, results/author-full-check -Recurse -Directory -Filter 'offline-run-*' |
-    ForEach-Object {
-        .venv/Scripts/wandb.exe sync --entity TEAM_ENTITY --project PUBLIC_PROJECT $_.FullName
-    }
-~~~
 
 ## Build the report
 
