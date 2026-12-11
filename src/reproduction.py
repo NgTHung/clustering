@@ -174,38 +174,7 @@ def _draw_curves(ax, curves, experiment, title):
     ax.legend(fontsize="small")
 
 
-def _track(directory, config, curves, comparison, mode):
-    """Log one run's curves, endpoint summary and output files to W&B."""
-    if mode == "disabled":
-        return
-
-    import wandb
-
-    with wandb.init(
-        name=f"{config['experiment']}-{config['dataset']}-{config['preprocessing']}",
-        project=os.environ.get("WANDB_PROJECT", "multi-swap-kmeans-reproduction"),
-        mode=mode,
-        config=config,
-        dir=str(directory.resolve()),
-    ) as run:
-        for step, block in curves.groupby("step"):
-            run.log({
-                f"{row.method}/{field}": getattr(row, field)
-                for row in block.itertuples()
-                for field in ("mean", "std")
-            }, step=int(step))
-        for row in comparison.itertuples():
-            for field in ("group_mean", "relative_error_pct"):
-                value = getattr(row, field)
-                if np.isfinite(value):
-                    run.summary[f"{row.method}/{row.metric}/{field}"] = value
-        for filename in ("trajectory.csv", "endpoints.csv", "comparison.csv", "curves.csv", "run.json", "curves.png"):
-            run.save(str((directory / filename).resolve()), base_path=str(directory.resolve()))
-        run_url = run.url if mode == "online" else ""
-        (directory / "wandb-run.txt").write_text(f"{run.id}\n{run_url}\n", encoding="utf-8")
-
-
-def run_dataset(experiment, dataset, *, profile, data_dir, output_dir, wandb_mode, preprocessing="features"):
+def run_dataset(experiment, dataset, *, profile, data_dir, output_dir, preprocessing="features"):
     """Run one Figure 2 protocol with paired seeds and write its results.
 
     Parameters
@@ -219,8 +188,6 @@ def run_dataset(experiment, dataset, *, profile, data_dir, output_dir, wandb_mod
         for a quick check with smaller budgets.
     data_dir, output_dir : pathlib.Path
         Folder with the raw files, and root folder for result files.
-    wandb_mode : str
-        'disabled', 'offline' or 'online'.
     preprocessing : str
         'features' or 'author'. See ``src.data.load_features``.
 
@@ -300,7 +267,7 @@ def run_dataset(experiment, dataset, *, profile, data_dir, output_dir, wandb_mod
         "p_values": P_VALUES, "seeds": seeds, "swap_rounds": swap_budget if experiment == "swaps" else swaps_before_lloyd,
         "lloyd_rounds": lloyd_budget if experiment == "lloyd" else 0,
         "normalization_denominator": denominator, "silhouette_sample_size": len(sample),
-        "silhouette_sample_seed": EVALUATION_SEED, "threads": 1, "wandb_mode": wandb_mode,
+        "silhouette_sample_seed": EVALUATION_SEED, "threads": 1,
         "platform": platform.platform(), "cpu": platform.processor(), "cpu_count": os.cpu_count(),
         "python": platform.python_version(),
         "versions": {
@@ -308,7 +275,7 @@ def run_dataset(experiment, dataset, *, profile, data_dir, output_dir, wandb_mod
             for package in ("numpy", "scipy", "pandas", "scikit-learn", "matplotlib")
         },
     }
-    # Replacing files preserves the snapshots linked by older W&B runs.
+    # Write to a staging folder first so an interrupted run leaves the old files intact.
     with TemporaryDirectory(dir=directory) as staging:
         staging = Path(staging)
         for name, frame in (
@@ -321,7 +288,6 @@ def run_dataset(experiment, dataset, *, profile, data_dir, output_dir, wandb_mod
         plt.close(figure)
         for path in staging.iterdir():
             path.replace(directory / path.name)
-    _track(directory, config, curves, comparison, wandb_mode)
     return {
         "comparison": comparison, "curves": curves, "endpoints": endpoints,
         "config": config, "directory": directory,
@@ -332,15 +298,14 @@ def notebook_settings():
     """Return the notebook configuration after applying environment overrides.
 
     The defaults run the full paper protocol on both datasets with both
-    preprocessing variants and record offline W&B runs. CLUSTERING_PROFILE
-    ('paper' or 'smoke'), CLUSTERING_DATASET ('all', 'kdd-bio' or 'rna'),
-    CLUSTERING_PREPROCESSING ('all', 'features' or 'author'), WANDB_MODE,
-    CLUSTERING_DATA_DIR and CLUSTERING_OUTPUT_DIR replace the defaults.
+    preprocessing variants. CLUSTERING_PROFILE ('paper' or 'smoke'),
+    CLUSTERING_DATASET ('all', 'kdd-bio' or 'rna'), CLUSTERING_PREPROCESSING
+    ('all', 'features' or 'author'), CLUSTERING_DATA_DIR and CLUSTERING_OUTPUT_DIR replace the defaults.
 
     Returns
     -------
     dict
-        profile, datasets, preprocessing, wandb_mode, data_dir and output_dir.
+        profile, datasets, preprocessing, data_dir and output_dir.
     """
     root = Path(__file__).resolve().parents[1]
     profile = os.environ.get("CLUSTERING_PROFILE", "paper")
@@ -350,15 +315,11 @@ def notebook_settings():
         raise ValueError("CLUSTERING_PROFILE must be 'smoke' or 'paper'")
     if dataset not in {"all", *PAPER_DATASETS} or variant not in {"all", *PREPROCESSING}:
         raise ValueError("Unknown CLUSTERING_DATASET or CLUSTERING_PREPROCESSING")
-    wandb_mode = os.environ.get("WANDB_MODE", "offline" if profile == "paper" else "disabled")
-    if wandb_mode not in {"disabled", "offline", "online"}:
-        raise ValueError("WANDB_MODE must be 'disabled', 'offline', or 'online'")
     smoke = profile == "smoke"
     return {
         "profile": profile,
         "datasets": ("smoke",) if smoke else PAPER_DATASETS if dataset == "all" else (dataset,),
         "preprocessing": ("features",) if smoke else PREPROCESSING if variant == "all" else (variant,),
-        "wandb_mode": wandb_mode,
         "data_dir": Path(os.environ.get("CLUSTERING_DATA_DIR", root / "data")),
         "output_dir": Path(os.environ.get("CLUSTERING_OUTPUT_DIR", root / "results")),
     }
@@ -384,8 +345,7 @@ def run_notebook(experiment, settings):
     return {
         (dataset, preprocessing): run_dataset(
             experiment, dataset, profile=settings["profile"], data_dir=settings["data_dir"],
-            output_dir=settings["output_dir"], wandb_mode=settings["wandb_mode"],
-            preprocessing=preprocessing,
+            output_dir=settings["output_dir"], preprocessing=preprocessing,
         )
         for dataset in settings["datasets"]
         for preprocessing in settings["preprocessing"]
