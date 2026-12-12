@@ -275,19 +275,25 @@ def run_dataset(experiment, dataset, *, profile, data_dir, output_dir, preproces
             for package in ("numpy", "scipy", "pandas", "scikit-learn", "matplotlib")
         },
     }
-    # Write to a staging folder first so an interrupted run leaves the old files intact.
+    # Keep the previous results intact while preparing the new files.
     with TemporaryDirectory(dir=directory) as staging:
         staging = Path(staging)
         for name, frame in (
             ("trajectory", trajectory), ("endpoints", endpoints), ("comparison", comparison), ("curves", curves)
         ):
             frame.to_csv(staging / f"{name}.csv", index=False)
-        (staging / "run.json").write_text(json.dumps(config, indent=2), encoding="utf-8")
+        manifest = staging / "run.json"
+        manifest.write_text(json.dumps(config, indent=2), encoding="utf-8")
         figure = plot_curves(dataset, experiment, curves, preprocessing)
         figure.savefig(staging / "curves.png", dpi=180)
         plt.close(figure)
+        # Publish the manifest last so a failed replacement leaves no completion marker.
+        published_manifest = directory / manifest.name
+        published_manifest.unlink(missing_ok=True)
         for path in staging.iterdir():
-            path.replace(directory / path.name)
+            if path != manifest:
+                path.replace(directory / path.name)
+        manifest.replace(published_manifest)
     return {
         "comparison": comparison, "curves": curves, "endpoints": endpoints,
         "config": config, "directory": directory,
