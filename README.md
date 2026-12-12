@@ -42,8 +42,9 @@ Use a CPU runtime and choose **Runtime → Run all**. The first cell finds
 the project. If the project is not present, the cell clones this
 repository into `/content/clustering`. While the repository is still
 private, first upload `clustering-colab.zip` to `/content`. The
-first cell installs W&B and tqdm if missing, and every notebook
-downloads its datasets from the public sources. Expected runtimes on one
+setup cells install missing `threadpoolctl`, and Experiment 3 also installs
+`tqdm` if needed. Each notebook downloads missing datasets from the public
+sources. Expected runtimes on one
 core are 20–40 minutes for Experiment 1, 15–30 minutes for Experiment 2
 and about 15 minutes for Experiment 3. Before Run all, a quick check on
 synthetic data can be run from a new first cell.
@@ -68,7 +69,7 @@ Open a notebook in VS Code or Jupyter with the `.venv` kernel and choose
 **Run all**. By default, notebooks run the
 full paper profile. Set `$env:CLUSTERING_PROFILE = 'smoke'` first for a
 one-minute check. `CLUSTERING_DATASET` (`kdd-bio` or `rna`),
-`CLUSTERING_PREPROCESSING` (`features` or `author`), `WANDB_MODE`,
+`CLUSTERING_PREPROCESSING` (`features` or `author`),
 `CLUSTERING_DATA_DIR` and `CLUSTERING_OUTPUT_DIR` narrow or redirect a run.
 
 ### Clean rerun
@@ -92,7 +93,11 @@ column counts for each preprocessing variant.
 
 ### Outputs
 
-Each run writes to `results/paper/<experiment>/<dataset>/<preprocessing>/`.
+The default output directory is `results/`. The full profile writes to
+`results/paper/<experiment>/<dataset>/<preprocessing>/`. The saved notebook
+run set `CLUSTERING_OUTPUT_DIR` to `results/full-rerun-20261211-160342/`,
+so its local files are under that directory. Use the notebook outputs to
+view the saved run on a fresh checkout.
 
 | File | Contents |
 | --- | --- |
@@ -102,32 +107,27 @@ Each run writes to `results/paper/<experiment>/<dataset>/<preprocessing>/`.
 | comparison.csv | Paper and group checkpoint values, with absolute relative deviation in percent |
 | run.json | Dataset checksum, seeds, preprocessing, software versions, hardware, and run configuration |
 
+For Experiments 1 and 2, `run.json` is published after the other files.
+If replacement of the result files is interrupted, rerun that configuration
+to restore a complete set of files with its manifest.
+
 Silhouette uses a fixed sample of 2,000 rows per dataset. Davies–Bouldin
 and Calinski–Harabasz use all rows. Figure 2's cost endpoints are
 approximate readings. Runtime references are the printed annotations.
 The paper gives no internal clustering metrics.
 
-Experiment 3 writes `results/author-matched/` (1% sample, five seeds, full
+By default, Experiment 3 writes `results/author-matched/` (1% sample, five seeds, full
 schedule) and `results/author-full-check/` (all rows, one pass per phase).
 It clones the [authors' repository](https://github.com/lorenzo2beretta/multi-swap-k-means-pp)
 at commit `d1b2c67` into `results/author-upstream/` and imports it
 unmodified, for comparison only. The same check is available from the
 command line with `python -m src.compare_author results/author-upstream --help`.
 
-### W&B offline runs
-
-Every run is tracked offline, with its configuration, seeds, metrics and
-a descriptive run name. When ready to publish, log in to the team's W&B
-account and sync the offline runs. Replace `TEAM_ENTITY` and
-`PUBLIC_PROJECT` with the team's values.
-
-~~~powershell
-.venv/Scripts/wandb.exe login
-Get-ChildItem results/paper, results/author-matched, results/author-full-check -Recurse -Directory -Filter 'offline-run-*' |
-    ForEach-Object {
-        .venv/Scripts/wandb.exe sync --entity TEAM_ENTITY --project PUBLIC_PROJECT $_.FullName
-    }
-~~~
+When reusing an experiment output folder from a run with the old tracking
+integration, remove any `wandb-run.txt` file and `wandb/` directory after
+backing up logs you want to keep. This applies to the Figure 2 folders and
+both comparison outputs. A fresh `CLUSTERING_OUTPUT_DIR` also keeps runs
+separate.
 
 ## Build the report
 

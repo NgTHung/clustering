@@ -3,7 +3,6 @@
 import argparse
 import importlib.util
 import json
-import os
 import platform
 import subprocess
 from hashlib import sha256
@@ -152,7 +151,7 @@ def load_author_code(author_repo, clone=True):
 def compare_with_author(
     author, commit, *, data_dir, output, datasets=PAPER_DATASETS, fraction=0.01,
     seeds=(2026, 2027, 2028, 2029, 2030), k=25, swap_sizes=(1, 4, 7, 10), swap_rounds=50,
-    swaps_before_lloyd=15, lloyd_rounds=10, wandb_mode="disabled",
+    swaps_before_lloyd=15, lloyd_rounds=10,
 ):
     """Run both implementations on identical inputs and random draws.
 
@@ -177,8 +176,6 @@ def compare_with_author(
     k, swap_sizes, swap_rounds, swaps_before_lloyd, lloyd_rounds : int or sequence of int
         Number of centers, swap sizes p, local-search rounds, round whose
         centers start Lloyd, and number of Lloyd updates.
-    wandb_mode : str
-        'disabled', 'offline' or 'online'.
 
     Returns
     -------
@@ -241,26 +238,7 @@ def compare_with_author(
                 metadata["completed"].append({"dataset": dataset, "seed": seed})
                 (output / "run.json").write_text(json.dumps(metadata, indent=2), encoding="utf-8")
                 print(f"{dataset} seed={seed}: completed", flush=True)
-    _track(output, metadata, summary, wandb_mode)
     return summary
-
-
-def _track(output, metadata, summary, mode):
-    """Log the matched comparison table and its files to W&B."""
-    if mode == "disabled":
-        return
-
-    import wandb
-
-    with wandb.init(
-        name=f"author-comparison-fraction-{metadata['fraction']:g}",
-        project=os.environ.get("WANDB_PROJECT", "multi-swap-kmeans-reproduction"),
-        mode=mode, config=metadata, dir=str(output.resolve()),
-    ) as run:
-        run.log({"comparison": wandb.Table(dataframe=summary)})
-        run.summary["max_step_difference"] = float(summary["max_step_difference"].max())
-        for filename in ("trajectory.csv", "timings.csv", "comparison.csv", "run.json"):
-            run.save(str((output / filename).resolve()), base_path=str(output.resolve()))
 
 
 def main():
@@ -277,7 +255,6 @@ def main():
     parser.add_argument("--swap-rounds", type=int, default=50)
     parser.add_argument("--swaps-before-lloyd", type=int, default=15)
     parser.add_argument("--lloyd-rounds", type=int, default=10)
-    parser.add_argument("--wandb-mode", choices=("disabled", "offline", "online"), default="disabled")
     args = parser.parse_args()
     author, commit = load_author_code(args.author_repo)
     try:
@@ -286,7 +263,7 @@ def main():
             datasets=PAPER_DATASETS if args.dataset == "all" else (args.dataset,),
             fraction=args.fraction, seeds=args.seeds, k=args.k, swap_sizes=args.swap_sizes,
             swap_rounds=args.swap_rounds, swaps_before_lloyd=args.swaps_before_lloyd,
-            lloyd_rounds=args.lloyd_rounds, wandb_mode=args.wandb_mode,
+            lloyd_rounds=args.lloyd_rounds,
         )
     except ValueError as error:
         parser.error(str(error))
