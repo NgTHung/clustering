@@ -61,6 +61,7 @@ code itself needs Python 3.9 or newer.
 ~~~powershell
 uv venv --python 3.12
 uv pip install --python .venv/Scripts/python.exe -r requirements.txt
+.venv/Scripts/python.exe -m src.data --dataset all
 .venv/Scripts/python.exe -m unittest discover -s tests -v
 ~~~
 
@@ -84,11 +85,59 @@ assignment requires before submission. It saves the outputs into
 
 ### Data
 
+The setup command caches and validates all eight datasets in the ignored
+`data/` directory. To prepare just the six labeled benchmarks, one dataset
+or the two paper inputs, run one of the following commands from the repository root.
+
+~~~powershell
+.venv/Scripts/python.exe -m src.data --dataset benchmarks
+.venv/Scripts/python.exe -m src.data --dataset a3 --directory data
+.venv/Scripts/python.exe -m src.data --dataset paper
+~~~
+
+Omitting `--dataset` still selects the paper inputs. The reproduction
+notebooks continue to use only KDD-BIO and RNA.
+
+#### Paper inputs
+
 The downloader uses [the KDD Cup 2004 archive](https://www.kdd.org/kdd-cup/view/kdd-cup-2004/Data)
 (`bio_train.dat`, 145,751 rows) and [OpenML dataset 351](https://www.openml.org/search?type=data&id=351)
 (`codrna.sparse_arff`, 488,565 rows). Files go in `data/`, and
 `run.json` records their SHA-256 checksums. The loader checks the row and
 column counts for each preprocessing variant.
+
+#### Labeled benchmarks
+
+| Dataset ID | Rows | Features | Reference groups | Suggested use |
+| --- | ---: | ---: | ---: | --- |
+| `a1` | 3,000 | 2 | 20 | Compare swap sizes across the A-series |
+| `a2` | 5,250 | 2 | 35 | Compare swap sizes across the A-series |
+| `a3` | 7,500 | 2 | 50 | Visualize missed clusters and compare candidate budgets |
+| `unbalance` | 6,500 | 2 | 8 | Compare distance-weighted and uniform proposals |
+| `segmentation` | 2,310 | 19 | 7 | Evaluate agreement with manually labeled image regions |
+| `optdigits` | 5,620 | 64 | 10 | Compare inertia with digit identity agreement |
+
+The [SIPU benchmarks](https://cs.joensuu.fi/sipu/datasets/) come from a
+[pinned mirror](https://github.com/gagolews/clustering-data-v1/tree/1f187014a812470156d0c7443c33adc077b8c130/sipu).
+For UCI [Image Segmentation](https://archive.ics.uci.edu/dataset/50/image+segmentation)
+and [Optdigits](https://archive.ics.uci.edu/dataset/80/optical+recognition+of+handwritten+digits),
+the loader combines training and test rows in that order for unsupervised
+evaluation. It removes the label column before scaling each feature to
+[0, 1] across the combined data. Constant features become zero.
+
+~~~python
+from src.benchmarks import load_benchmark
+from src.model import kmeans_plusplus
+
+X, y, info = load_benchmark("a3", "data")
+centers = kmeans_plusplus(X, info["k"], seed=2026)
+~~~
+
+Use `y` only for evaluation. Its zero-based indices map to the original
+labels in `info["classes"]`. Each entry in `info["inputs"]` records a
+filename, source URL and SHA-256 digest. The loader checks the expected
+digests even on cached files. If a cached file is corrupted, remove that
+file and rerun the download command for its dataset.
 
 ### Outputs
 

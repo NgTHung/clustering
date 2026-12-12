@@ -10,6 +10,8 @@ from urllib.request import urlopen
 import numpy as np
 from sklearn.datasets import make_blobs
 
+from src.benchmarks import BENCHMARKS, download_benchmark, load_benchmark
+
 
 KDD_ARCHIVE = "https://www.kdd.org/cupfiles/KDDCupData/2004/data_kddcup04.tar.gz"
 RNA_OPENML = "https://www.openml.org/data/v1/download/52254/codrna.sparse_arff"
@@ -45,12 +47,13 @@ def download_data(directory, datasets):
     directory : str or pathlib.Path
         Destination folder. It is created when missing.
     datasets : iterable of str
-        Any of ``"kdd-bio"`` and ``"rna"``.
+        Names from PAPER_DATASETS or BENCHMARKS.
 
     Returns
     -------
     None
     """
+    datasets = tuple(datasets)
     directory = Path(directory)
     directory.mkdir(parents=True, exist_ok=True)
     if "kdd-bio" in datasets and not (directory / "bio_train.dat").is_file():
@@ -62,6 +65,9 @@ def download_data(directory, datasets):
                 _save_stream(input_file, directory / "bio_train.dat")
     if "rna" in datasets:
         _download(RNA_OPENML, directory / "codrna.sparse_arff")
+    for dataset in datasets:
+        if dataset in BENCHMARKS:
+            download_benchmark(dataset, directory)
 
 
 def _rna_features(path, shape):
@@ -117,8 +123,8 @@ def load_features(dataset, directory, preprocessing="features"):
     Parameters
     ----------
     dataset : str
-        ``"kdd-bio"``, ``"rna"`` or ``"smoke"``. Smoke data is generated
-        locally and makes no comparison to paper values.
+        A paper dataset, a labeled benchmark or ``"smoke"``. Use
+        ``load_benchmark`` to retrieve reference labels as well.
     directory : str or pathlib.Path
         Folder holding the original files from ``download_data``.
     preprocessing : str
@@ -139,6 +145,11 @@ def load_features(dataset, directory, preprocessing="features"):
     """
     if preprocessing not in PREPROCESSING:
         raise ValueError(f"preprocessing must be one of {PREPROCESSING}")
+    if dataset in BENCHMARKS:
+        if preprocessing != "features":
+            raise ValueError("Author preprocessing is only defined for the paper datasets")
+        features, _, provenance = load_benchmark(dataset, directory)
+        return features, provenance
     directory = Path(directory)
     if dataset == "smoke":
         features, _ = make_blobs(
@@ -189,9 +200,17 @@ def main():
     """Download selected input files and validate their feature dimensions."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--directory", type=Path, default=Path("data"))
-    parser.add_argument("--dataset", choices=(*PAPER_DATASETS, "all"), default="all")
+    groups = {
+        "paper": PAPER_DATASETS,
+        "benchmarks": tuple(BENCHMARKS),
+        "all": (*PAPER_DATASETS, *BENCHMARKS),
+    }
+    parser.add_argument(
+        "--dataset", choices=(*groups, *groups["all"]), default="paper",
+        help="Select a dataset or a group (default: paper)",
+    )
     args = parser.parse_args()
-    datasets = PAPER_DATASETS if args.dataset == "all" else (args.dataset,)
+    datasets = groups.get(args.dataset, (args.dataset,))
     download_data(args.directory, datasets)
     for dataset in datasets:
         _, provenance = load_features(dataset, args.directory)
