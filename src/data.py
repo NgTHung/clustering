@@ -5,6 +5,7 @@ from hashlib import sha256
 from pathlib import Path
 from shutil import copyfileobj
 from tarfile import open as open_tar
+from tempfile import NamedTemporaryFile
 from urllib.request import urlopen
 
 import numpy as np
@@ -25,18 +26,26 @@ EXPECTED_SHAPES = {
 }
 
 
-def _save_stream(stream, target):
-    partial = target.with_suffix(target.suffix + ".part")
-    with partial.open("wb") as output:
-        copyfileobj(stream, output)
-    partial.replace(target)
+def _save_stream(stream, target, expected_size=None):
+    """Publish a complete download without sharing temporary files between kernels."""
+    with NamedTemporaryFile(dir=target.parent, delete=False) as output:
+        partial = Path(output.name)
+    try:
+        with partial.open("wb") as output:
+            copyfileobj(stream, output)
+            if expected_size is not None and output.tell() != expected_size:
+                raise OSError(f"Incomplete download for {target.name}: expected {expected_size} bytes")
+        partial.replace(target)
+    finally:
+        partial.unlink(missing_ok=True)
 
 
 def _download(url, path):
     if not path.is_file():
         print(f"Downloading {url}", flush=True)
         with urlopen(url, timeout=90) as stream:
-            _save_stream(stream, path)
+            length = stream.headers.get("Content-Length")
+            _save_stream(stream, path, int(length) if length else None)
 
 
 def download_data(directory, datasets):
