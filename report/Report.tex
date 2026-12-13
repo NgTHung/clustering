@@ -37,14 +37,18 @@ Data Mining}}
 \begin{abstract}
 Multi-Swap $k$-Means++ extends $k$-means++ seeding by proposing several
 center changes at a time. This report studies the method of Beretta
-et al.~\cite{beretta2023multiswap} and outlines an independent reproduction
-of its greedy variant. The proposed experiments compare solution quality
-and runtime over local-search iterations and measure how much of the cost
-improvement persists after Lloyd refinement. We also propose replacing
+et al.~\cite{beretta2023multiswap}. We implemented its greedy variant
+and reproduced two experiments on KDD-BIO and RNA. After 50 rounds,
+the normalized costs differed from the plotted means by 1.0--2.6\%
+using the feature columns described in the paper. After ten Lloyd
+updates, the best mean costs came from seven-candidate swaps and
+improved on plain KM++ initialization by 0.9\% on KDD-BIO and 3.9\%
+on RNA. Raw costs were 16.7--22.7\% below the published curves.
+We examine how the choice of input columns affects this gap and
+compare both implementations on identical samples. We also propose replacing
 distance-weighted candidate sampling with uniform sampling and evaluating
 the methods on handwritten digits.
-\todo{Add the measured cost gaps, runtimes, ablation effect, and digit
-clustering results after running the experiments.}
+\todo{Add the ablation and digit clustering results after running those experiments.}
 \end{abstract}
 
 \begin{IEEEkeywords}

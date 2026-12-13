@@ -47,7 +47,11 @@ inferred and not documented by the authors.
 
 On both full datasets, scikit-learn's Lloyd implementation also
 matched our ten-iteration KM++ baselines for all five starting sets
-within a relative tolerance of $10^{-11}$.
+within a relative tolerance of $10^{-10}$. For each seed and swap size,
+we also checked that the cost at swap round 15 equals the initial cost
+of the corresponding Lloyd run. On small inputs, we checked each
+single-swap decision against exhaustive replacement and tested the
+greedy deletion rule by recomputing costs after each possible deletion.
 
 \begin{table*}[t]
   \caption{Mean costs over five seeds at the Figure~2 checkpoints under
@@ -132,7 +136,8 @@ in the paper or its underlying data.
 
 \subsection{Main Results and Discrepancy Analysis}
 
-Table~\ref{tab:reproduction} compares the five-run mean costs at both
+Figure~\ref{fig:reproduced-costs} shows how the advantage of larger swaps
+changes during refinement. Table~\ref{tab:reproduction} compares the five-run mean costs at both
 checkpoints. With the \emph{features} inputs, the normalized MSLS-G
 endpoints after 50 swap rounds lie 1.0--2.6\% above the paper, and
 $p=10$ is 17.0\% and 27.3\% below KM++ on KDD-BIO and RNA. The ordering
@@ -164,13 +169,24 @@ remain unknown. We therefore treat this gap as unexplained. Under both
 variants, larger swap sizes give lower normalized endpoints. We use
 \emph{features} to reproduce the stated method.
 
-Mean wall-clock time per swap with \emph{features} increased from 0.1505
-to 0.2560 seconds on KDD-BIO and from 0.4525 to 0.6639 seconds on RNA as
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=0.92\textwidth]{figures/figure_2.png}
+  \caption{Reproduction of Fig.~2 in~\cite{beretta2023multiswap} using
+    feature columns only. Lines show means over five paired seeds and
+    shading spans one standard deviation. The top row divides cost by the
+    mean initial KM++ cost. The bottom row shows raw cost from KM++ or
+    from the centers saved after 15 swap rounds.}
+  \label{fig:reproduced-costs}
+\end{figure*}
+
+Mean wall-clock time per swap with \emph{features} increased from 0.1736
+to 0.2810 seconds on KDD-BIO and from 0.3616 to 0.5238 seconds on RNA as
 $p$ rose from 1 to 10. The paper's corresponding ranges were 0.03--0.13
 and 0.12--0.43 seconds. The mean time per KM++-initialized Lloyd update
-was 0.2456 seconds on KDD-BIO and 0.1615 seconds on RNA, versus the
+was 0.2340 seconds on KDD-BIO and 0.1746 seconds on RNA, versus the
 figure's references of 0.19 and 0.56 seconds. The absolute relative
-time deviations for these swap and Lloyd comparisons span 29.3--401.8\%.
+time deviations for these swap and Lloyd comparisons span 21.8--478.7\%.
 The authors' driver measures CPU time for entire phases. Our wall-clock
 measurements use a separate implementation and machine. The timing
 comparison therefore describes performance under the respective setups.
@@ -202,16 +218,16 @@ and the exact prepared inputs remain unavailable.
 Table~\ref{tab:matched-author} shows the end points for $p=10$ on
 the 1\% subsamples. Across all configurations and all 2,600
 checkpoints, the largest absolute cost differences were
-$1.42\times10^{-12}$ on KDD-BIO and $1.25\times10^{-12}$ on RNA.
+$1.42\times10^{-12}$ on KDD-BIO and $1.28\times10^{-12}$ on RNA.
 These differences are consistent with floating-point summation.
-The $p=10$ search took a mean of 5.27 versus 0.132 seconds on
-KDD-BIO and 23.80 versus 0.294 seconds on RNA for the authors' code
+The $p=10$ search took a mean of 3.88 versus 0.105 seconds on
+KDD-BIO and 15.54 versus 0.221 seconds on RNA for the authors' code
 and our code, respectively. These timings cover 50 rounds per seed,
 exclude data loading and preprocessing, and measure the two
 implementations on the same machine with one numerical-library thread.
 
 In the short full-input check, the maximum absolute differences
-were $7.64\times10^{-10}$ (KDD-BIO) and $4.69\times10^{-10}$ (RNA).
+were $7.57\times10^{-10}$ (KDD-BIO) and $4.69\times10^{-10}$ (RNA).
 The post-swap costs agreed to six decimal places at $44{,}455.939346$
 and $24{,}748.008520$, respectively. Agreement under these conditions
 supports the independent implementation. The preprocessing analysis
@@ -225,9 +241,9 @@ RNA sample appears only for $k=50$ in the appendix. The seeds are not
 published, and the public code calls Python's \texttt{random} without a
 seed, so the original runs cannot be replayed. The assignment asks for a
 comparison with the original code but does not prescribe its sample size.
-The authors' timed phases took a mean of 19.74 seconds per seed on the
-KDD-BIO sample and 88.40 seconds on the RNA sample. Scaling those times
-by the full-to-sample row counts gives about 15 hours for the five-seed
+The authors' timed phases took a mean of 14.55 seconds per seed on the
+KDD-BIO sample and 57.15 seconds on the RNA sample. Scaling those times
+by the full-to-sample row counts gives about 10 hours for the five-seed
 schedule on both full datasets, assuming time scales linearly with the
 number of rows.
 
