@@ -62,6 +62,7 @@ code itself needs Python 3.9 or newer.
 ~~~powershell
 uv venv --python 3.12
 uv pip install --python .venv/Scripts/python.exe -r requirements.txt
+.venv/Scripts/python.exe -m src.data --dataset all
 .venv/Scripts/python.exe -m unittest discover -s tests -v
 ~~~
 
@@ -85,11 +86,91 @@ assignment requires before submission. It saves the outputs into
 
 ### Data
 
+The setup command caches and validates all eight datasets in the ignored
+`data/` directory. To prepare just the six labeled benchmarks, one dataset
+or the two paper inputs, run one of the following commands from the repository root.
+
+~~~powershell
+.venv/Scripts/python.exe -m src.data --dataset benchmarks
+.venv/Scripts/python.exe -m src.data --dataset a3 --directory data
+.venv/Scripts/python.exe -m src.data --dataset paper
+~~~
+
+Omitting `--dataset` still selects the paper inputs. The reproduction
+notebooks continue to use only KDD-BIO and RNA.
+
+#### Paper inputs
+
 The downloader uses [the KDD Cup 2004 archive](https://www.kdd.org/kdd-cup/view/kdd-cup-2004/Data)
 (`bio_train.dat`, 145,751 rows) and [OpenML dataset 351](https://www.openml.org/search?type=data&id=351)
-(`codrna.sparse_arff`, 488,565 rows). Files go in `data/`, and
-`run.json` records their SHA-256 checksums. The loader checks the row and
-column counts for each preprocessing variant.
+(`codrna.sparse_arff`, 488,565 rows). For both datasets, the loader checks
+the expected shape and finite feature values for each preprocessing variant.
+It computes the raw file's SHA-256 digest for provenance. Experiments 1 and 2
+record it in `run.json`. Neither paper input has a pinned digest.
+
+#### Labeled benchmarks
+
+| Dataset ID | Rows | Features | Reference groups | Suggested use |
+| --- | ---: | ---: | ---: | --- |
+| `a1` | 3,000 | 2 | 20 | Compare swap sizes across the A-series |
+| `a2` | 5,250 | 2 | 35 | Compare swap sizes across the A-series |
+| `a3` | 7,500 | 2 | 50 | Visualize missed clusters and compare candidate budgets |
+| `unbalance` | 6,500 | 2 | 8 | Compare distance-weighted and uniform proposals |
+| `segmentation` | 2,310 | 19 | 7 | Evaluate agreement with manually labeled image regions |
+| `optdigits` | 5,620 | 64 | 10 | Compare inertia with digit identity agreement |
+
+The [SIPU benchmarks](https://cs.joensuu.fi/sipu/datasets/) come from a
+[pinned mirror](https://github.com/gagolews/clustering-data-v1/tree/1f187014a812470156d0c7443c33adc077b8c130/sipu).
+For UCI [Image Segmentation](https://archive.ics.uci.edu/dataset/50/image+segmentation)
+and [Optdigits](https://archive.ics.uci.edu/dataset/80/optical+recognition+of+handwritten+digits),
+the loader combines training and test rows in that order for unsupervised
+evaluation. It removes the label column before scaling each feature to
+[0, 1] across the combined data. Constant features become zero.
+
+~~~python
+from src.benchmarks import load_benchmark
+from src.model import kmeans_plusplus
+
+X, y, info = load_benchmark("a3", "data")
+centers = kmeans_plusplus(X, info["k"], seed=2026)
+~~~
+
+Use `y` only for evaluation. Its zero-based indices map to the original
+labels in `info["classes"]`. Each entry in `info["inputs"]` records a
+filename, source URL and SHA-256 digest. For all six labeled benchmarks,
+the downloader and loader verify each file against a SHA-256 digest pinned
+in [src/benchmarks.py](src/benchmarks.py), including on cache hits. If a
+cached file is corrupted, remove it and rerun the download for its dataset.
+
+#### Replay the seed-2026 pilot
+
+After installing the pinned requirements, run these commands from the
+repository root. The first command can reuse an existing cache.
+
+~~~powershell
+.venv/Scripts/python.exe -m src.data --dataset benchmarks
+.venv/Scripts/python.exe -m verification.seed_2026
+~~~
+
+The [replay](verification/seed_2026.py) checks 24 rows from the
+[original pilot](verification/seed_2026.csv), one for each benchmark and
+method. The CSV preserves the seed-2026 values from the dataset selection
+runs at commit `70ec922`. Those runs used Python 3.12.13, NumPy 2.5.5,
+SciPy 1.18.1 and scikit-learn 1.10.0. The replay uses the project's
+scikit-learn 1.9.1 pin.
+
+Use the scaled features and reference group count `k` above. The random
+baseline samples `k` distinct row indices with `default_rng(2026)`. Vanilla
+KM++ uses seed 2026. Both swap methods start from those same KM++ centers
+and run 15 greedy rounds with D² sampling and `SeedSequence([2026, p])`.
+Single-swap uses `p=1`. Multi-swap uses `p=4` for Image Segmentation and
+`p=7` for the other five benchmarks.
+
+The check compares the sum of squared distances before Lloyd (after any
+swaps), the cost after exactly ten Lloyd updates and the adjusted Rand
+index after those updates. It prints the largest absolute difference for
+each metric and exits with an error if any value exceeds the relative
+tolerance of `1e-11` with zero absolute tolerance.
 
 ### Outputs
 
