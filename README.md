@@ -106,7 +106,8 @@ The downloader uses [the KDD Cup 2004 archive](https://www.kdd.org/kdd-cup/view/
 (`codrna.sparse_arff`, 488,565 rows). For both datasets, the loader checks
 the expected shape and finite feature values for each preprocessing variant.
 It computes the raw file's SHA-256 digest for provenance. Experiments 1 and 2
-record it in `run.json`. Neither paper input has a pinned digest.
+record it in `run.json`. The Figure 2 verifier checks both digests against
+the raw files used for the reference rerun.
 
 #### Labeled benchmarks
 
@@ -204,11 +205,27 @@ at commit `d1b2c67` into `results/author-upstream/` and imports it
 unmodified, for comparison only. The same check is available from the
 command line with `python -m src.compare_author results/author-upstream --help`.
 
-When reusing an experiment output folder from a run with the old tracking
-integration, remove any `wandb-run.txt` file and `wandb/` directory after
-backing up logs you want to keep. This applies to the Figure 2 folders and
-both comparison outputs. A fresh `CLUSTERING_OUTPUT_DIR` also keeps runs
-separate.
+### Verify the full run
+
+After all three notebooks finish, run the following from the project root.
+
+~~~powershell
+.venv/Scripts/python.exe -m verification.figure_2
+~~~
+
+The verifier checks each seed, the raw input digests and the handoff from
+swap round 15 to Lloyd iteration 0. It recomputes the endpoint summaries,
+checks the KM++ baselines against scikit-learn and compares every recorded
+cost with the upstream implementation in the two matched experiments.
+It writes `results/figure_2.csv` (both variants) and `results/figure_2.png`
+(features only). Use `--root` and `--data-dir` for custom paths.
+
+For optional W&B logging, install `wandb==0.31.3` in the same environment
+and add `--wandb-offline` to the verification command. This records the
+validated tables and plots locally under `results/wandb/`. To publish,
+log in with `.venv/Scripts/wandb.exe login` and run
+`.venv/Scripts/wandb.exe sync --entity TEAM --project PROJECT RUN_DIRECTORY`
+for each new offline run, using the team's actual project and run paths.
 
 ## Build the report
 
