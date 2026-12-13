@@ -102,9 +102,10 @@ notebooks continue to use only KDD-BIO and RNA.
 
 The downloader uses [the KDD Cup 2004 archive](https://www.kdd.org/kdd-cup/view/kdd-cup-2004/Data)
 (`bio_train.dat`, 145,751 rows) and [OpenML dataset 351](https://www.openml.org/search?type=data&id=351)
-(`codrna.sparse_arff`, 488,565 rows). Files go in `data/`, and
-`run.json` records their SHA-256 checksums. The loader checks the row and
-column counts for each preprocessing variant.
+(`codrna.sparse_arff`, 488,565 rows). For both datasets, the loader checks
+the expected shape and finite feature values for each preprocessing variant.
+It computes the raw file's SHA-256 digest for provenance. Experiments 1 and 2
+record it in `run.json`. Neither paper input has a pinned digest.
 
 #### Labeled benchmarks
 
@@ -135,9 +136,40 @@ centers = kmeans_plusplus(X, info["k"], seed=2026)
 
 Use `y` only for evaluation. Its zero-based indices map to the original
 labels in `info["classes"]`. Each entry in `info["inputs"]` records a
-filename, source URL and SHA-256 digest. The loader checks the expected
-digests even on cached files. If a cached file is corrupted, remove that
-file and rerun the download command for its dataset.
+filename, source URL and SHA-256 digest. For all six labeled benchmarks,
+the downloader and loader verify each file against a SHA-256 digest pinned
+in [src/benchmarks.py](src/benchmarks.py), including on cache hits. If a
+cached file is corrupted, remove it and rerun the download for its dataset.
+
+#### Replay the seed-2026 pilot
+
+After installing the pinned requirements, run these commands from the
+repository root. The first command can reuse an existing cache.
+
+~~~powershell
+.venv/Scripts/python.exe -m src.data --dataset benchmarks
+.venv/Scripts/python.exe -m verification.seed_2026
+~~~
+
+The [replay](verification/seed_2026.py) checks 24 rows from the
+[original pilot](verification/seed_2026.csv), one for each benchmark and
+method. The CSV preserves the seed-2026 values from the dataset selection
+runs at commit `70ec922`. Those runs used Python 3.12.13, NumPy 2.5.5,
+SciPy 1.18.1 and scikit-learn 1.10.0. The replay uses the project's
+scikit-learn 1.9.1 pin.
+
+Use the scaled features and reference group count `k` above. The random
+baseline samples `k` distinct row indices with `default_rng(2026)`. Vanilla
+KM++ uses seed 2026. Both swap methods start from those same KM++ centers
+and run 15 greedy rounds with D² sampling and `SeedSequence([2026, p])`.
+Single-swap uses `p=1`. Multi-swap uses `p=4` for Image Segmentation and
+`p=7` for the other five benchmarks.
+
+The check compares the sum of squared distances before Lloyd (after any
+swaps), the cost after exactly ten Lloyd updates and the adjusted Rand
+index after those updates. It prints the largest absolute difference for
+each metric and exits with an error if any value exceeds the relative
+tolerance of `1e-11` with zero absolute tolerance.
 
 ### Outputs
 
