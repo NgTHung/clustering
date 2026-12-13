@@ -1,0 +1,197 @@
+dataset,preprocessing,experiment,method,checkpoint,metric,group_mean,group_std,paper_value,relative_error_pct,absolute_error_if_paper_zero,paper_source
+kdd-bio,features,swaps,KM++,50,normalized_cost,1.0000000000000002,0.0425156618405551,1.0,2.220446049250313e-14,,"Figure 2, normalization baseline"
+kdd-bio,features,swaps,KM++,50,silhouette,0.005452700492456731,0.006061332548694074,,,,
+kdd-bio,features,swaps,KM++,50,davies_bouldin,3.458153107988944,0.08807170100604915,,,,
+kdd-bio,features,swaps,KM++,50,calinski_harabasz,3273.330382452575,45.34033088829326,,,,
+kdd-bio,features,swaps,MSLS-G p=1,50,normalized_cost,0.9097219510549037,0.02095245412740983,0.89,2.2159495567307537,,"Figure 2, approximate mean curve endpoint"
+kdd-bio,features,swaps,MSLS-G p=1,50,seconds_per_step,0.17360515239998495,0.013610966049144886,0.03,478.68384133328317,,"Figure 2, printed time"
+kdd-bio,features,swaps,MSLS-G p=1,50,silhouette,0.009124830559950527,0.003645483781865686,,,,
+kdd-bio,features,swaps,MSLS-G p=1,50,davies_bouldin,3.5795822030906317,0.2287096359474856,,,,
+kdd-bio,features,swaps,MSLS-G p=1,50,calinski_harabasz,3603.6528861894813,136.87244067013478,,,,
+kdd-bio,features,swaps,MSLS-G p=4,50,normalized_cost,0.8516113501685506,0.009986098249592432,0.83,2.603777128741042,,"Figure 2, approximate mean curve endpoint"
+kdd-bio,features,swaps,MSLS-G p=4,50,seconds_per_step,0.2068443919999845,0.015345845115604271,0.05,313.688783999969,,"Figure 2, printed time"
+kdd-bio,features,swaps,MSLS-G p=4,50,silhouette,0.012744844367940272,0.0013348706623327246,,,,
+kdd-bio,features,swaps,MSLS-G p=4,50,davies_bouldin,3.533101289211325,0.056071358040002,,,,
+kdd-bio,features,swaps,MSLS-G p=4,50,calinski_harabasz,3789.59120280669,71.338465538585,,,,
+kdd-bio,features,swaps,MSLS-G p=7,50,normalized_cost,0.8405475277822466,0.004050145418429451,0.82,2.5057960710056912,,"Figure 2, approximate mean curve endpoint"
+kdd-bio,features,swaps,MSLS-G p=7,50,seconds_per_step,0.26907972719999085,0.036574664176450736,0.08,236.34965899998855,,"Figure 2, printed time"
+kdd-bio,features,swaps,MSLS-G p=7,50,silhouette,0.014817696510660464,0.0018602005483614144,,,,
+kdd-bio,features,swaps,MSLS-G p=7,50,davies_bouldin,3.436356126989409,0.044056231023118786,,,,
+kdd-bio,features,swaps,MSLS-G p=7,50,calinski_harabasz,3851.718602543869,23.854656403247805,,,,
+kdd-bio,features,swaps,MSLS-G p=10,50,normalized_cost,0.8298834895096023,0.006787853115840619,0.81,2.4547517913089236,,"Figure 2, approximate mean curve endpoint"
+kdd-bio,features,swaps,MSLS-G p=10,50,seconds_per_step,0.2809863356000023,0.0553825119171854,0.13,116.14333507692484,,"Figure 2, printed time"
+kdd-bio,features,swaps,MSLS-G p=10,50,silhouette,0.014625072461947173,0.0013481152916229684,,,,
+kdd-bio,features,swaps,MSLS-G p=10,50,davies_bouldin,3.429857728986005,0.07100523238469057,,,,
+kdd-bio,features,swaps,MSLS-G p=10,50,calinski_harabasz,3873.5654790353888,35.584998199623435,,,,
+kdd-bio,features,lloyd,KM++,10,cost,29026.801328522713,155.9195734428985,34900.0,16.8286494884736,,"Figure 2, approximate mean curve endpoint"
+kdd-bio,features,lloyd,KM++,10,seconds_per_step,0.23404043399996227,0.014787155356594774,0.19,23.179175789453826,,"Figure 2, printed mean Lloyd-iteration time"
+kdd-bio,features,lloyd,KM++,10,silhouette,0.0297274587299092,0.0010942855928681777,,,,
+kdd-bio,features,lloyd,KM++,10,davies_bouldin,3.0620250935652216,0.031033288954830023,,,,
+kdd-bio,features,lloyd,KM++,10,calinski_harabasz,4401.72557091643,55.75275148918834,,,,
+kdd-bio,features,lloyd,MSLS-G p=1,10,cost,28953.451768247374,192.70542652891913,34800.0,16.800425953312143,,"Figure 2, approximate mean curve endpoint"
+kdd-bio,features,lloyd,MSLS-G p=1,10,seconds_per_step,0.2356348040000012,0.01797413024932593,,,,
+kdd-bio,features,lloyd,MSLS-G p=1,10,silhouette,0.03197417416679151,0.00115787096033244,,,,
+kdd-bio,features,lloyd,MSLS-G p=1,10,davies_bouldin,3.0801227094856065,0.036216813664885245,,,,
+kdd-bio,features,lloyd,MSLS-G p=1,10,calinski_harabasz,4425.353082736169,70.23561326990094,,,,
+kdd-bio,features,lloyd,MSLS-G p=4,10,cost,28783.66504202338,112.486996139929,34700.0,17.049956651229458,,"Figure 2, approximate mean curve endpoint"
+kdd-bio,features,lloyd,MSLS-G p=4,10,seconds_per_step,0.23179939799996646,0.007270535345916472,,,,
+kdd-bio,features,lloyd,MSLS-G p=4,10,silhouette,0.03166553817591852,0.0017826650844091443,,,,
+kdd-bio,features,lloyd,MSLS-G p=4,10,davies_bouldin,3.0502012325558767,0.03577873779301294,,,,
+kdd-bio,features,lloyd,MSLS-G p=4,10,calinski_harabasz,4488.307492698167,35.77315962044702,,,,
+kdd-bio,features,lloyd,MSLS-G p=7,10,cost,28779.145377553312,149.8397014863885,34700.0,17.06298162088383,,"Figure 2, approximate mean curve endpoint"
+kdd-bio,features,lloyd,MSLS-G p=7,10,seconds_per_step,0.25223592400003325,0.017823270495358624,,,,
+kdd-bio,features,lloyd,MSLS-G p=7,10,silhouette,0.03283531113262807,0.0013844931470272715,,,,
+kdd-bio,features,lloyd,MSLS-G p=7,10,davies_bouldin,2.988216837690993,0.07785052008754245,,,,
+kdd-bio,features,lloyd,MSLS-G p=7,10,calinski_harabasz,4487.691878385271,53.82272369106304,,,,
+kdd-bio,features,lloyd,MSLS-G p=10,10,cost,28855.692793451326,179.12870495571542,34650.0,16.722387320486792,,"Figure 2, approximate mean curve endpoint"
+kdd-bio,features,lloyd,MSLS-G p=10,10,seconds_per_step,0.23487034200004925,0.018175478298770607,,,,
+kdd-bio,features,lloyd,MSLS-G p=10,10,silhouette,0.031482119585919184,0.0014196045511223332,,,,
+kdd-bio,features,lloyd,MSLS-G p=10,10,davies_bouldin,3.0128981280991782,0.06827762416223898,,,,
+kdd-bio,features,lloyd,MSLS-G p=10,10,calinski_harabasz,4459.7681103639525,65.0058812871838,,,,
+kdd-bio,author,swaps,KM++,50,normalized_cost,1.0000000000000002,0.026013233952315553,1.0,2.220446049250313e-14,,"Figure 2, normalization baseline"
+kdd-bio,author,swaps,KM++,50,silhouette,0.013026658863027696,0.005549384344970336,,,,
+kdd-bio,author,swaps,KM++,50,davies_bouldin,3.2071044498913586,0.14174043774472372,,,,
+kdd-bio,author,swaps,KM++,50,calinski_harabasz,5433.969337948843,235.03434090344297,,,,
+kdd-bio,author,swaps,MSLS-G p=1,50,normalized_cost,0.9007167056871601,0.01639590235938879,0.89,1.2041242345123708,,"Figure 2, approximate mean curve endpoint"
+kdd-bio,author,swaps,MSLS-G p=1,50,seconds_per_step,0.11920682479998505,0.0064313726687973685,0.03,297.3560826666169,,"Figure 2, printed time"
+kdd-bio,author,swaps,MSLS-G p=1,50,silhouette,0.02037174468502661,0.004452874007350004,,,,
+kdd-bio,author,swaps,MSLS-G p=1,50,davies_bouldin,3.143406606475327,0.05137356342431749,,,,
+kdd-bio,author,swaps,MSLS-G p=1,50,calinski_harabasz,6188.791419355085,69.85548626529177,,,,
+kdd-bio,author,swaps,MSLS-G p=4,50,normalized_cost,0.8435002622119556,0.004486761997881759,0.83,1.6265376158982725,,"Figure 2, approximate mean curve endpoint"
+kdd-bio,author,swaps,MSLS-G p=4,50,seconds_per_step,0.14409568560000843,0.008411531625200688,0.05,188.19137120001685,,"Figure 2, printed time"
+kdd-bio,author,swaps,MSLS-G p=4,50,silhouette,0.029664687744618307,0.002279731836530776,,,,
+kdd-bio,author,swaps,MSLS-G p=4,50,davies_bouldin,3.0160907381074664,0.07632306001614429,,,,
+kdd-bio,author,swaps,MSLS-G p=4,50,calinski_harabasz,6510.350431060338,70.4589260808907,,,,
+kdd-bio,author,swaps,MSLS-G p=7,50,normalized_cost,0.8294516548889528,0.007907316253494456,0.82,1.1526408401161992,,"Figure 2, approximate mean curve endpoint"
+kdd-bio,author,swaps,MSLS-G p=7,50,seconds_per_step,0.1861971679999988,0.007127098550620794,0.08,132.7464599999985,,"Figure 2, printed time"
+kdd-bio,author,swaps,MSLS-G p=7,50,silhouette,0.028103225484103163,0.0030676385907663015,,,,
+kdd-bio,author,swaps,MSLS-G p=7,50,davies_bouldin,2.9873378172037865,0.07526918365181542,,,,
+kdd-bio,author,swaps,MSLS-G p=7,50,calinski_harabasz,6539.492816065698,67.29846825430225,,,,
+kdd-bio,author,swaps,MSLS-G p=10,50,normalized_cost,0.8250144799286859,0.00851871182828963,0.81,1.8536394973686265,,"Figure 2, approximate mean curve endpoint"
+kdd-bio,author,swaps,MSLS-G p=10,50,seconds_per_step,0.21742510799998488,0.022761113552094755,0.13,67.25008307691145,,"Figure 2, printed time"
+kdd-bio,author,swaps,MSLS-G p=10,50,silhouette,0.0324188944616197,0.0017141030308969155,,,,
+kdd-bio,author,swaps,MSLS-G p=10,50,davies_bouldin,2.965186327001741,0.016530493182445424,,,,
+kdd-bio,author,swaps,MSLS-G p=10,50,calinski_harabasz,6625.581277372525,53.91166322401854,,,,
+kdd-bio,author,lloyd,KM++,10,cost,34809.819032034604,117.38805165459335,34900.0,0.2583981890125963,,"Figure 2, approximate mean curve endpoint"
+kdd-bio,author,lloyd,KM++,10,seconds_per_step,0.2018511479999506,0.006638178435947332,0.19,6.237446315763473,,"Figure 2, printed mean Lloyd-iteration time"
+kdd-bio,author,lloyd,KM++,10,silhouette,0.053314487400228636,0.003207887743029188,,,,
+kdd-bio,author,lloyd,KM++,10,davies_bouldin,2.7547561869475885,0.055510299266282974,,,,
+kdd-bio,author,lloyd,KM++,10,calinski_harabasz,7346.545387308889,44.5326841031865,,,,
+kdd-bio,author,lloyd,MSLS-G p=1,10,cost,34741.65393992891,133.2892712439573,34800.0,0.16766109215830344,,"Figure 2, approximate mean curve endpoint"
+kdd-bio,author,lloyd,MSLS-G p=1,10,seconds_per_step,0.21239510800001882,0.013005928964132848,,,,
+kdd-bio,author,lloyd,MSLS-G p=1,10,silhouette,0.05182127599239398,0.0026388002994950036,,,,
+kdd-bio,author,lloyd,MSLS-G p=1,10,davies_bouldin,2.744876457572979,0.03543219674786205,,,,
+kdd-bio,author,lloyd,MSLS-G p=1,10,calinski_harabasz,7371.431337182361,51.01828152665227,,,,
+kdd-bio,author,lloyd,MSLS-G p=4,10,cost,34590.43486255013,168.19871516353942,34700.0,0.315749675648041,,"Figure 2, approximate mean curve endpoint"
+kdd-bio,author,lloyd,MSLS-G p=4,10,seconds_per_step,0.205536036000085,0.007997556555980322,,,,
+kdd-bio,author,lloyd,MSLS-G p=4,10,silhouette,0.053010912664420415,0.003869639339068811,,,,
+kdd-bio,author,lloyd,MSLS-G p=4,10,davies_bouldin,2.6984232326187048,0.09133935927090032,,,,
+kdd-bio,author,lloyd,MSLS-G p=4,10,calinski_harabasz,7430.305799098927,65.08524485281006,,,,
+kdd-bio,author,lloyd,MSLS-G p=7,10,cost,34558.37349853702,122.03276092059389,34700.0,0.40814553735729847,,"Figure 2, approximate mean curve endpoint"
+kdd-bio,author,lloyd,MSLS-G p=7,10,seconds_per_step,0.20499441800002388,0.008540324496005138,,,,
+kdd-bio,author,lloyd,MSLS-G p=7,10,silhouette,0.05269166971433596,0.00213139923154716,,,,
+kdd-bio,author,lloyd,MSLS-G p=7,10,davies_bouldin,2.690193100629613,0.050793298658134416,,,,
+kdd-bio,author,lloyd,MSLS-G p=7,10,calinski_harabasz,7442.154809351489,47.46136227551428,,,,
+kdd-bio,author,lloyd,MSLS-G p=10,10,cost,34543.68126333151,139.15720685896827,34650.0,0.3068361808614342,,"Figure 2, approximate mean curve endpoint"
+kdd-bio,author,lloyd,MSLS-G p=10,10,seconds_per_step,0.21005299599999488,0.00967736385183896,,,,
+kdd-bio,author,lloyd,MSLS-G p=10,10,silhouette,0.05350969524387974,0.0015161298594906186,,,,
+kdd-bio,author,lloyd,MSLS-G p=10,10,davies_bouldin,2.6839619063670446,0.0600001467534038,,,,
+kdd-bio,author,lloyd,MSLS-G p=10,10,calinski_harabasz,7447.242160789681,54.391545859769764,,,,
+rna,features,swaps,KM++,50,normalized_cost,1.0,0.05577432524344686,1.0,0.0,,"Figure 2, normalization baseline"
+rna,features,swaps,KM++,50,silhouette,0.10557575224875874,0.007699025668235393,,,,
+rna,features,swaps,KM++,50,davies_bouldin,1.6629005608681897,0.01936738607067335,,,,
+rna,features,swaps,KM++,50,calinski_harabasz,90109.81234374193,2320.353462250173,,,,
+rna,features,swaps,MSLS-G p=1,50,normalized_cost,0.8164344097990035,0.010426477618206162,0.8,2.054301224875432,,"Figure 2, approximate mean curve endpoint"
+rna,features,swaps,MSLS-G p=1,50,seconds_per_step,0.36159069119998816,0.039248696351829024,0.12,201.32557599999012,,"Figure 2, printed time"
+rna,features,swaps,MSLS-G p=1,50,silhouette,0.13041844237673897,0.0028023806903356607,,,,
+rna,features,swaps,MSLS-G p=1,50,davies_bouldin,1.5808293960988087,0.018080082242507876,,,,
+rna,features,swaps,MSLS-G p=1,50,calinski_harabasz,103532.69281877496,2299.5714515314867,,,,
+rna,features,swaps,MSLS-G p=4,50,normalized_cost,0.7475039569679649,0.0027987571391617162,0.74,1.014048238914177,,"Figure 2, approximate mean curve endpoint"
+rna,features,swaps,MSLS-G p=4,50,seconds_per_step,0.4110365864000123,0.013784352469439431,0.23,78.71155930435316,,"Figure 2, printed time"
+rna,features,swaps,MSLS-G p=4,50,silhouette,0.13568044043288724,0.005654942327815605,,,,
+rna,features,swaps,MSLS-G p=4,50,davies_bouldin,1.547371827943909,0.024362428681162583,,,,
+rna,features,swaps,MSLS-G p=4,50,calinski_harabasz,107365.00069417479,1317.9364597408155,,,,
+rna,features,swaps,MSLS-G p=7,50,normalized_cost,0.7331593191519014,0.0057890197449175585,0.72,1.8276832155418588,,"Figure 2, approximate mean curve endpoint"
+rna,features,swaps,MSLS-G p=7,50,seconds_per_step,0.4618771572000078,0.009758630823343968,0.32,44.33661162500244,,"Figure 2, printed time"
+rna,features,swaps,MSLS-G p=7,50,silhouette,0.1444157764711365,0.0042120184355827995,,,,
+rna,features,swaps,MSLS-G p=7,50,davies_bouldin,1.4930519375871532,0.035389166735165956,,,,
+rna,features,swaps,MSLS-G p=7,50,calinski_harabasz,109277.7748928401,1184.6634095155937,,,,
+rna,features,swaps,MSLS-G p=10,50,normalized_cost,0.7267764736911848,0.006153806237771396,0.71,2.362883618476739,,"Figure 2, approximate mean curve endpoint"
+rna,features,swaps,MSLS-G p=10,50,seconds_per_step,0.523749729600022,0.007311081060167289,0.43,21.80226269767953,,"Figure 2, printed time"
+rna,features,swaps,MSLS-G p=10,50,silhouette,0.14098278507868156,0.004648551771679735,,,,
+rna,features,swaps,MSLS-G p=10,50,davies_bouldin,1.493453909246941,0.033088210570607464,,,,
+rna,features,swaps,MSLS-G p=10,50,calinski_harabasz,109536.24474420845,535.4346509158197,,,,
+rna,features,lloyd,KM++,10,cost,17521.89143082864,368.6147894560426,22550.0,22.297598976369667,,"Figure 2, approximate mean curve endpoint"
+rna,features,lloyd,KM++,10,seconds_per_step,0.17464330800003153,0.01949858371944672,0.56,68.81369499999437,,"Figure 2, printed mean Lloyd-iteration time"
+rna,features,lloyd,KM++,10,silhouette,0.15384612727485217,0.0026906862025044163,,,,
+rna,features,lloyd,KM++,10,davies_bouldin,1.4958203710431732,0.033583860826643774,,,,
+rna,features,lloyd,KM++,10,calinski_harabasz,111355.14282284227,2734.6856391480665,,,,
+rna,features,lloyd,MSLS-G p=1,10,cost,17012.4048619089,83.42651233325499,22000.0,22.67088699132318,,"Figure 2, approximate mean curve endpoint"
+rna,features,lloyd,MSLS-G p=1,10,seconds_per_step,0.19663533799994184,0.010951104076443105,,,,
+rna,features,lloyd,MSLS-G p=1,10,silhouette,0.15799898119029243,0.0026077562590160574,,,,
+rna,features,lloyd,MSLS-G p=1,10,davies_bouldin,1.4354375738037848,0.023664740833395436,,,,
+rna,features,lloyd,MSLS-G p=1,10,calinski_harabasz,115204.36900977118,661.7609971577472,,,,
+rna,features,lloyd,MSLS-G p=4,10,cost,17024.414851379785,54.54410296211458,21550.0,21.000395121207497,,"Figure 2, approximate mean curve endpoint"
+rna,features,lloyd,MSLS-G p=4,10,seconds_per_step,0.19241160999996282,0.007216436889238376,,,,
+rna,features,lloyd,MSLS-G p=4,10,silhouette,0.1587851982298354,0.003448081780153648,,,,
+rna,features,lloyd,MSLS-G p=4,10,davies_bouldin,1.4509353563068665,0.022402716148582538,,,,
+rna,features,lloyd,MSLS-G p=4,10,calinski_harabasz,115124.25513226466,420.46769579211235,,,,
+rna,features,lloyd,MSLS-G p=7,10,cost,16843.62204144958,60.667833445168796,21450.0,21.474955517717575,,"Figure 2, approximate mean curve endpoint"
+rna,features,lloyd,MSLS-G p=7,10,seconds_per_step,0.19954813000003924,0.018764295348619307,,,,
+rna,features,lloyd,MSLS-G p=7,10,silhouette,0.16321987204679805,0.0018913344652700937,,,,
+rna,features,lloyd,MSLS-G p=7,10,davies_bouldin,1.4079028075516704,0.026822869612729505,,,,
+rna,features,lloyd,MSLS-G p=7,10,calinski_harabasz,116533.60305200858,483.1029103787072,,,,
+rna,features,lloyd,MSLS-G p=10,10,cost,16882.9373501916,97.29679982633431,21500.0,21.474709999108832,,"Figure 2, approximate mean curve endpoint"
+rna,features,lloyd,MSLS-G p=10,10,seconds_per_step,0.18223654400015218,0.01807600586251076,,,,
+rna,features,lloyd,MSLS-G p=10,10,silhouette,0.16027915098355505,0.004552155581543634,,,,
+rna,features,lloyd,MSLS-G p=10,10,davies_bouldin,1.4328218410679743,0.02366966464491984,,,,
+rna,features,lloyd,MSLS-G p=10,10,calinski_harabasz,116199.89481091479,789.9241040560827,,,,
+rna,author,swaps,KM++,50,normalized_cost,1.0,0.03922279758923698,1.0,0.0,,"Figure 2, normalization baseline"
+rna,author,swaps,KM++,50,silhouette,0.14514054386351743,0.014487019676277137,,,,
+rna,author,swaps,KM++,50,davies_bouldin,1.6213681916072453,0.09047835813532522,,,,
+rna,author,swaps,KM++,50,calinski_harabasz,146970.9753240231,5024.380338808907,,,,
+rna,author,swaps,MSLS-G p=1,50,normalized_cost,0.7556836607884261,0.014280587700220889,0.8,5.539542401446745,,"Figure 2, approximate mean curve endpoint"
+rna,author,swaps,MSLS-G p=1,50,seconds_per_step,0.32121204119999675,0.0056670712315925725,0.12,167.6767009999973,,"Figure 2, printed time"
+rna,author,swaps,MSLS-G p=1,50,silhouette,0.1614900822333484,0.008329798569781933,,,,
+rna,author,swaps,MSLS-G p=1,50,davies_bouldin,1.5265430517360299,0.02825314871434387,,,,
+rna,author,swaps,MSLS-G p=1,50,calinski_harabasz,171106.07861937245,1667.8196583879335,,,,
+rna,author,swaps,MSLS-G p=4,50,normalized_cost,0.6925371395193552,0.014330365754808512,0.74,6.413900064951993,,"Figure 2, approximate mean curve endpoint"
+rna,author,swaps,MSLS-G p=4,50,seconds_per_step,0.37715322359998754,0.00993331047352982,0.23,63.97966243477718,,"Figure 2, printed time"
+rna,author,swaps,MSLS-G p=4,50,silhouette,0.17795819181769018,0.00945282133180353,,,,
+rna,author,swaps,MSLS-G p=4,50,davies_bouldin,1.480079622295609,0.06699176204993734,,,,
+rna,author,swaps,MSLS-G p=4,50,calinski_harabasz,177437.87416629962,1881.6423357513281,,,,
+rna,author,swaps,MSLS-G p=7,50,normalized_cost,0.6706747273251114,0.0038823864860050923,0.72,6.850732315956752,,"Figure 2, approximate mean curve endpoint"
+rna,author,swaps,MSLS-G p=7,50,seconds_per_step,0.4257490687999816,0.002160294245453944,0.32,33.04658399999424,,"Figure 2, printed time"
+rna,author,swaps,MSLS-G p=7,50,silhouette,0.17457209073508217,0.0071935484952273835,,,,
+rna,author,swaps,MSLS-G p=7,50,davies_bouldin,1.454007189484651,0.01861581921853836,,,,
+rna,author,swaps,MSLS-G p=7,50,calinski_harabasz,179876.61548654726,1526.3030736308085,,,,
+rna,author,swaps,MSLS-G p=10,50,normalized_cost,0.6627234538082319,0.003573443682859276,0.71,6.658668477713806,,"Figure 2, approximate mean curve endpoint"
+rna,author,swaps,MSLS-G p=10,50,seconds_per_step,0.48079378920002275,0.00473046198919887,0.43,11.812509116284362,,"Figure 2, printed time"
+rna,author,swaps,MSLS-G p=10,50,silhouette,0.17815582723233098,0.0037230036261787468,,,,
+rna,author,swaps,MSLS-G p=10,50,davies_bouldin,1.45918679040339,0.024625793388142726,,,,
+rna,author,swaps,MSLS-G p=10,50,calinski_harabasz,181224.07813489222,1168.2684167374807,,,,
+rna,author,lloyd,KM++,10,cost,22160.97053891686,420.6198071025357,22550.0,1.725186080191311,,"Figure 2, approximate mean curve endpoint"
+rna,author,lloyd,KM++,10,seconds_per_step,0.13583269400001882,0.00662720692973963,0.56,75.74416178571092,,"Figure 2, printed mean Lloyd-iteration time"
+rna,author,lloyd,KM++,10,silhouette,0.19240052932958357,0.004476248231401753,,,,
+rna,author,lloyd,KM++,10,davies_bouldin,1.4010728383671265,0.044175551713979654,,,,
+rna,author,lloyd,KM++,10,calinski_harabasz,182803.02678623798,3859.6957939781746,,,,
+rna,author,lloyd,MSLS-G p=1,10,cost,21791.53085697131,600.581180807983,22000.0,0.9475870137667781,,"Figure 2, approximate mean curve endpoint"
+rna,author,lloyd,MSLS-G p=1,10,seconds_per_step,0.12903181999994556,0.0020318154489250015,,,,
+rna,author,lloyd,MSLS-G p=1,10,silhouette,0.19944609492371979,0.009639475257423263,,,,
+rna,author,lloyd,MSLS-G p=1,10,davies_bouldin,1.4024717431902585,0.023921744638466524,,,,
+rna,author,lloyd,MSLS-G p=1,10,calinski_harabasz,186226.38984554666,5559.2765418859335,,,,
+rna,author,lloyd,MSLS-G p=4,10,cost,21404.524673535023,98.96663866974971,21550.0,0.6750595195590585,,"Figure 2, approximate mean curve endpoint"
+rna,author,lloyd,MSLS-G p=4,10,seconds_per_step,0.13623720999999933,0.018681338545517213,,,,
+rna,author,lloyd,MSLS-G p=4,10,silhouette,0.1977999466524335,0.0028106784628114446,,,,
+rna,author,lloyd,MSLS-G p=4,10,davies_bouldin,1.3728509935302007,0.0325733184867218,,,,
+rna,author,lloyd,MSLS-G p=4,10,calinski_harabasz,189789.05951050448,972.5167952587401,,,,
+rna,author,lloyd,MSLS-G p=7,10,cost,21329.119596223467,63.8804826798635,21450.0,0.563545005951203,,"Figure 2, approximate mean curve endpoint"
+rna,author,lloyd,MSLS-G p=7,10,seconds_per_step,0.14188987800000177,0.012474959782091151,,,,
+rna,author,lloyd,MSLS-G p=7,10,silhouette,0.1964895255981049,0.005728663328269142,,,,
+rna,author,lloyd,MSLS-G p=7,10,davies_bouldin,1.362486191668567,0.02327656512543714,,,,
+rna,author,lloyd,MSLS-G p=7,10,calinski_harabasz,190487.5535962482,653.3043076240594,,,,
+rna,author,lloyd,MSLS-G p=10,10,cost,21604.9213016415,194.0507972429447,21500.0,0.48800605414651854,,"Figure 2, approximate mean curve endpoint"
+rna,author,lloyd,MSLS-G p=10,10,seconds_per_step,0.13589823399994203,0.009954559915690733,,,,
+rna,author,lloyd,MSLS-G p=10,10,silhouette,0.1896794747618745,0.005019968463078102,,,,
+rna,author,lloyd,MSLS-G p=10,10,davies_bouldin,1.4424601277997033,0.03336210860512457,,,,
+rna,author,lloyd,MSLS-G p=10,10,calinski_harabasz,187852.30025033193,1825.9554786638223,,,,
