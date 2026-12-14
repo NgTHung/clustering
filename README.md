@@ -36,6 +36,25 @@ preprocessing variants:
   all 77 columns are kept. The authors did not publish this step for
   KDD-BIO, and it is inferred from the costs.
 
+### Sampling and swap ablation
+
+[Notebook 04](notebooks/04_sampling_swap_ablation.ipynb) runs separately
+from the three reproduction notebooks. Its default smoke profile samples
+512 rows per dataset after scaling, uses three search rounds and two Lloyd
+updates, and checks all eight datasets, four variants and seeds 2026–2028.
+For the full 50-round experiment, set `CLUSTERING_PROFILE=paper` before
+opening the kernel. Use the following commands for the equivalent raw tables.
+
+~~~powershell
+.venv/Scripts/python.exe -m src.ablation --profile smoke
+.venv/Scripts/python.exe -m src.ablation --profile paper
+~~~
+
+Each profile writes trajectory, endpoints, matched decisions, paired effects
+and a run manifest under `results/ablation/<profile>/`. Notebook 04 also
+exports the summary and convergence plot. Only use the paper directory
+for the report. The local runner for notebooks 01–03 keeps its original scope.
+
 ### Google Colab
 
 Use a CPU runtime and choose **Runtime → Run all**. The first cell finds
