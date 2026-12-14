@@ -1,16 +1,48 @@
 """Independent checks of paired ablation semantics."""
 
 import unittest
+from pathlib import Path
+from tempfile import TemporaryDirectory
 from unittest.mock import patch
 
 import numpy as np
 from scipy.spatial.distance import cdist
 
-from src.ablation import effects, evaluate, propose, search, run_seed
+from src.ablation import _evaluate_batch, effects, evaluate, propose, run, search, run_seed
 from src.model import msls_g
 
 
 class AblationTest(unittest.TestCase):
+    def test_sequential_counts_only_surviving_proposals(self):
+        points = np.array([[0.], [5.], [10.], [10.], [10.], [10.], [10.]])
+        centers = np.array([[0.]])
+        distances = cdist(points, centers, "sqeuclidean")
+        _, _, accepts, effective = _evaluate_batch(points, centers, distances, points[1:3], "S")
+        self.assertEqual((accepts, effective), (2, 1))
+
+    def test_repeated_initial_columns(self):
+        points = np.arange(4.).reshape(-1, 1)
+        centers = np.zeros((2, 1))
+        distances = cdist(points, centers, "sqeuclidean")
+        for strategy in "JS":
+            _, _, _, effective = _evaluate_batch(points, centers, distances, points[-1:], strategy)
+            self.assertEqual(effective, 1)
+
+    def test_rerun_invalidates_only_derived_files(self):
+        points = np.random.default_rng(1).normal(size=(512, 2))
+        with TemporaryDirectory() as tmp, patch("src.ablation.DATASETS", {"tiny": 7}), \
+                patch("src.ablation.download_data"), patch("src.ablation.load_features",
+                                                            return_value=(points, {})):
+            folder = Path(tmp) / "ablation" / "smoke"
+            folder.mkdir(parents=True)
+            for name in ("summary.csv", "convergence.png", "notes.txt"):
+                (folder / name).touch()
+            run("smoke", tmp, tmp)
+            self.assertTrue((folder / "run.json").exists())
+            self.assertTrue((folder / "notes.txt").exists())
+            self.assertFalse((folder / "summary.csv").exists())
+            self.assertFalse((folder / "convergence.png").exists())
+
     def setUp(self):
         self.x = np.random.default_rng(31).normal(size=(110, 3))
         self.c = self.x[:9].copy()

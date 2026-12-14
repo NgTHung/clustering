@@ -39,7 +39,9 @@ preprocessing variants:
 ### Sampling and swap ablation
 
 [Notebook 04](notebooks/04_sampling_swap_ablation.ipynb) runs separately
-from the three reproduction notebooks. Its default smoke profile samples
+from the three reproduction notebooks. Both profiles download all eight
+full datasets on a cold cache, including the KDD archive and RNA.
+The default smoke profile samples
 512 rows per dataset after scaling, uses three search rounds and two Lloyd
 updates, and checks all eight datasets, four variants and seeds 2026–2028.
 For the full 50-round experiment, set `CLUSTERING_PROFILE=paper` before
@@ -65,8 +67,10 @@ setup cells install missing `threadpoolctl`, and Experiment 3 also installs
 `tqdm` if needed. Each notebook downloads missing datasets from the public
 sources. Expected runtimes on one
 core are 20–40 minutes for Experiment 1, 15–30 minutes for Experiment 2
-and about 15 minutes for Experiment 3. Before Run all, a quick check on
-synthetic data can be run from a new first cell.
+and about 15 minutes for Experiment 3. For notebooks 01–03, set the
+following in a new first cell for a shorter run. Only 01 and 02 use
+synthetic data. Notebook 03 samples real data. Notebook 04 defaults to
+smoke and needs all eight downloads. Its ZIP must include `src/ablation.py`.
 
 ~~~python
 import os; os.environ["CLUSTERING_PROFILE"] = "smoke"
@@ -86,15 +90,16 @@ uv pip install --python .venv/Scripts/python.exe -r requirements.txt
 ~~~
 
 Open a notebook in VS Code or Jupyter with the `.venv` kernel and choose
-**Run all**. By default, notebooks run the
-full paper profile. Set `$env:CLUSTERING_PROFILE = 'smoke'` first for a
-one-minute check. `CLUSTERING_DATASET` (`kdd-bio` or `rna`),
+**Run all**. Notebooks 01–03 default to paper. Set
+`$env:CLUSTERING_PROFILE = 'smoke'` for a shorter run. Notebook 04
+defaults to smoke and still downloads all eight datasets.
+For reproduction, `CLUSTERING_DATASET` (`kdd-bio` or `rna`),
 `CLUSTERING_PREPROCESSING` (`features` or `author`),
 `CLUSTERING_DATA_DIR` and `CLUSTERING_OUTPUT_DIR` narrow or redirect a run.
 
 ### Clean rerun
 
-This command runs every notebook top to bottom in a fresh kernel, as the
+This command runs notebooks 01–03 top to bottom in fresh kernels, as the
 assignment requires before submission. It saves the outputs into
 `notebooks/01_*.ipynb` to `03_*.ipynb` and writes the source archive
 `results/clustering-colab.zip` for Colab. The full run takes about one hour.

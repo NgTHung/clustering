@@ -41,9 +41,15 @@ def propose(points, nearest, uniforms, sampling):
 
 def evaluate(points, centers, distances, batch, strategy):
     """Evaluate a frozen batch without mutating inputs. Return centers, distances and accepts."""
+    return _evaluate_batch(points, centers, distances, batch, strategy)[:3]
+
+
+def _evaluate_batch(points, centers, distances, batch, strategy):
+    """Track which final columns entered during this batch, including sequential evictions."""
     if strategy not in ("J", "S"):
         raise ValueError(strategy)
     accepted = 0
+    incoming_mask = np.zeros(len(centers), dtype=bool)
     cost = distances.min(axis=1).sum()
     width = max(1, len(batch)) if strategy == "J" else 1
     for offset in range(0, len(batch), width):
@@ -54,9 +60,10 @@ def evaluate(points, centers, distances, batch, strategy):
         trial = np.ascontiguousarray(matrix.T[keep].T)
         new_cost = trial.min(axis=1).sum()
         if new_cost < cost:
+            incoming_mask = np.concatenate((incoming_mask, np.ones(len(incoming), dtype=bool)))[keep]
             centers, distances, cost = pool[keep], trial, new_cost
             accepted += 1
-    return centers, distances, accepted
+    return centers, distances, accepted, int(incoming_mask.sum())
 
 
 def search(points, initial, draws, variant, checkpoints):
@@ -71,7 +78,7 @@ def search(points, initial, draws, variant, checkpoints):
         before = nearest.sum()
         start = perf_counter()
         batch = propose(points, nearest, uniforms, variant[0])
-        new, matrix, accepts = evaluate(points, centers, distances, batch, variant[1])
+        new, matrix, accepts, effective = _evaluate_batch(points, centers, distances, batch, variant[1])
         nearest = matrix.min(axis=1)
         cost = nearest.sum()
         elapsed += perf_counter() - start
@@ -81,7 +88,6 @@ def search(points, initial, draws, variant, checkpoints):
             costs = {variant[1]: cost, other: alternate.min(axis=1).sum()}
             matched.append(dict(state=t, joint=costs["J"], sequential=costs["S"],
                                 delta=(costs["S"] - costs["J"]) / before if before else np.nan))
-        effective = len(set(map(tuple, new)) - set(map(tuple, centers)))
         rows.append(dict(step=t + 1, draws=(t + 1) * len(uniforms), unique=len(batch),
                          cost=cost, normalized=cost / initial_cost if initial_cost else np.nan,
                          seconds=elapsed, accepts=accepts, effective=effective,
@@ -110,13 +116,13 @@ def effects(values):
                 interaction=(ds - dj) - (us - uj))
 
 
-def run_seed(points, labels, sample, k, seed, rounds, updates, checkpoints):
+def run_seed(points, labels, sample, k, seed, rounds, updates, checkpoints, *, dataset_index=0):
     """Pair all four variants on one KM++ state and stream of uniform variates."""
     initial = kmeans_plusplus(points, k, seed=seed)
     baseline = lloyd(points, initial, updates)
     start, reference = baseline.costs[[0, -1]]
     draws = np.random.default_rng([seed, P]).random((rounds, P))
-    order = np.random.default_rng([seed, 101]).permutation(VARIANTS)
+    order = np.random.default_rng([seed, dataset_index, 101]).permutation(VARIANTS)
     traces, matched, endpoints = [], [], []
     endpoints.append(dict(variant="KM++", phase="lloyd", cost=reference, initial=start,
                           **quality(points, baseline.centers, sample, labels)))
@@ -159,7 +165,7 @@ def run(profile, data_dir, output_dir):
                   checkpoints=checkpoints, evaluation_seed=EVALUATION_SEED, datasets={})
     tables = {}
     with threadpool_limits(limits=1):
-        for name, k in DATASETS.items():
+        for dataset_index, (name, k) in enumerate(DATASETS.items()):
             if name in BENCHMARKS:
                 points, labels, info = load_benchmark(name, data_dir)
             else:
@@ -173,7 +179,8 @@ def run(profile, data_dir, output_dir):
             sample = np.random.default_rng(EVALUATION_SEED).choice(len(points), min(2000, len(points)), replace=False)
             config["datasets"][name] = {**info, "k": k, "used_rows": len(points)}
             for seed in SEEDS:
-                result = run_seed(points, labels, sample, k, seed, rounds, updates, checkpoints)
+                result = run_seed(points, labels, sample, k, seed, rounds, updates, checkpoints,
+                                  dataset_index=dataset_index)
                 for key, frame in result.items():
                     tables.setdefault(key, []).append(frame.assign(dataset=name, seed=seed))
                 print(name, seed, "complete", flush=True)
@@ -182,6 +189,8 @@ def run(profile, data_dir, output_dir):
             pd.concat(frames, ignore_index=True).to_csv(Path(tmp) / f"{key}.csv", index=False)
         manifest = target / "run.json"
         manifest.unlink(missing_ok=True)
+        for derived in ("summary.csv", "convergence.png"):
+            (target / derived).unlink(missing_ok=True)
         for path in Path(tmp).glob("*.csv"):
             path.replace(target / path.name)
         manifest.write_text(json.dumps(config, indent=2), encoding="utf8")
