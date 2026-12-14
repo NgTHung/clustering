@@ -265,15 +265,122 @@ number of rows.
   \end{tabular}
 \end{table}
 
-\subsection{Candidate Sampling Ablation}
+\subsection{Disentangling the Effects of Candidate Sampling and Joint Swap Evaluation in Multi-Swap $k$-Means++}
+\label{sec:ablation}
 
-Replace $D^2$ sampling in the swap loop with uniform sampling of
-points at positive distance from the current centers. Use the same
-KM++ seeds, greedy removal,
-acceptance rule, $k=25$, $p=7$, and 50-round budget. Compare
-per-seed final cost changes, improvement trajectories, and accepted
-swap counts. This tests whether directing candidate proposals toward
-high-cost points contributes to the gains.
+Increasing the swap size in Fig.~2 also increases the number of candidate
+draws per round. To test whether evaluating candidates together improves
+the solution at a fixed budget, we give each strategy seven draws per
+round. We also vary the sampling distribution to test whether the benefit
+of joint evaluation depends on which points enter the batch.
+
+\subsubsection{Paired factorial design}
+We cross squared-distance sampling (D) and uniform sampling (U) with
+joint (J) and sequential (S) evaluation. DJ is the original greedy
+MSLS-G. DS changes the evaluation rule, UJ changes the sampler, and US
+changes both. All four variants start from the same KM++ centers within
+each dataset and seed.
+
+At the start of each round, D weights each row by its squared distance
+to its nearest center. U gives equal weight to every row with positive
+distance. We sample with replacement and keep the first occurrence of
+each distinct candidate location. The seven draws count toward the
+budget even when they repeat. We reuse the same uniform random numbers
+across variants. Once their centers diverge, the same draws can select
+different rows.
+
+J adds the batch to the current centers, greedily removes centers until
+$k$ remain, and accepts the resulting set only if its cost decreases.
+S processes candidates in draw order, testing one exchange at a time
+against the latest accepted centers. S draws the entire batch before
+the first exchange. This comparison includes the effect of making
+several acceptance decisions per round.
+
+\subsubsection{Datasets and controls}
+We use the feature-only inputs for KDD-BIO and RNA ($k=25$).
+For A1, A2, A3, Unbalance, Segmentation and Optdigits, we set $k$ to
+20, 35, 50, 8, 7 and 10, respectively. We scale each feature to the
+unit interval and reserve reference labels for scoring. Seeds 2026,
+2027 and 2028 give 96 searches and 24 shared KM++ baselines. We chose
+$p=7$ after inspecting the earlier Lloyd results, so these comparisons
+are exploratory. Each search uses 50 rounds (350 draws), followed by
+ten Lloyd updates. We also run ten updates directly from KM++.
+
+\subsubsection{Paired effects}
+For each seed, let $Y_v$ be the cost of variant $v$ after round 50
+divided by that seed's initial KM++ cost. This denominator pairs the
+methods within a seed. The reproduction above uses the mean initial
+cost across seeds. We compute the sampling effect $E_D$, joint
+evaluation effect $E_J$ and interaction $I$ before averaging over seeds.
+\begin{align}
+ E_D &= [(Y_{UJ}-Y_{DJ})+(Y_{US}-Y_{DS})]/2,\\
+ E_J &= [(Y_{DS}-Y_{DJ})+(Y_{US}-Y_{UJ})]/2,\\
+ I &= (Y_{DS}-Y_{DJ})-(Y_{US}-Y_{UJ}).
+\end{align}
+Positive main effects favor D and J, respectively. Positive $I$ means
+that joint evaluation has a larger advantage under D. We report the
+three paired observations and their mean per dataset. Rounds from a
+single trajectory are dependent.
+
+\subsubsection{Matched decisions and refinement}
+After 0, 10, 25 and 40 rounds, we replay the next batch from the same
+centers with both evaluators. We count the shared initial state once
+per sampler and seed. For each replay we divide sequential cost minus
+joint cost by the pre-round cost. We exclude replay time from search
+timings. At equal time we compare the last completed round of each
+variant by the earliest finish time among the four paired searches.
+
+Effective swap size counts new centers still present at the end of a
+round. Dividing by seven gives the survival fraction. To measure how
+much of the initial gain persists, let $B$ and $F_v$ denote initial
+KM++ cost and final search cost, and let $L_0$ and $L_v$ denote their
+respective costs after ten Lloyd updates. We report
+\begin{equation}
+ R_v = (L_0-L_v)/(B-F_v)
+\end{equation}
+when $B-F_v>10^{-12}B$. Negative values indicate that the refined
+baseline achieved lower cost. We also compute the three internal
+scores at both endpoints and Hungarian-matched accuracy, NMI and ARI
+on the six labeled datasets.
+
+\subsubsection{Ablation results}
+Table~\ref{tab:ablation} reserves one row per dataset for the full runs.
+% Fill from results/ablation/paper only. Use search cost / initial per seed
+% in endpoints.csv and the three paired contrasts in effects.csv.
+\begin{table*}[t]
+  \centering
+  \caption{Round-50 cost relative to each seed's KM++ cost and paired
+  effects over three seeds. Dashes mark pending full-data results.}
+  \label{tab:ablation}
+  \footnotesize
+  \begin{tabular*}{0.94\textwidth}{@{\extracolsep{\fill}}lrrrrrrr@{}}
+    \toprule
+    Dataset & DJ & DS & UJ & US & $E_D$ & $E_J$ & $I$ \\
+    \midrule
+    KDD-BIO & -- & -- & -- & -- & -- & -- & -- \\
+    RNA & -- & -- & -- & -- & -- & -- & -- \\
+    A1 & -- & -- & -- & -- & -- & -- & -- \\
+    A2 & -- & -- & -- & -- & -- & -- & -- \\
+    A3 & -- & -- & -- & -- & -- & -- & -- \\
+    Unbalance & -- & -- & -- & -- & -- & -- & -- \\
+    Segmentation & -- & -- & -- & -- & -- & -- & -- \\
+    Optdigits & -- & -- & -- & -- & -- & -- & -- \\
+    \bottomrule
+  \end{tabular*}
+\end{table*}
+
+\todo{Report mean normalized costs and paired effects. Give the
+three seed values for any reversal in the ranking across samplers.}
+
+% matched.csv and trajectory.csv
+\todo{Report joint wins, ties and sequential wins on matched batches.
+Compare effective swap size and improving-round frequency early and
+late in the search.}
+
+% endpoints.csv, summary.csv and convergence.png
+\todo{Compare rankings at equal time and equal draws. Report retention
+after Lloyd, including undefined ratios, and check whether the internal
+scores and label agreement support the cost ranking.}
 
 \subsection{Evaluation on Optical Handwritten Digits}
 
