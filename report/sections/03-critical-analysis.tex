@@ -187,16 +187,14 @@ swaps~\cite[Sec.~5 and Additional Experimental Evaluation]{beretta2023multiswap}
 
 \subsection{Directions for Further Work}
 
-\textbf{Isolate the contribution of distance-weighted proposals.}
-The planned ablation in Section~IV replaces $D^2$ draws during
-local search with uniform draws from the same eligible points.
-Pair the runs on the same initial KM++ centers and hold the swap
-size, greedy rule and round budget fixed. Report paired cost
-changes and accepted swaps. Comparing the size of the improvements
-alongside acceptance counts would distinguish a sampler that makes
-more useful proposals from one that mostly makes smaller
-improvements. A follow-up could vary the prevalence of extreme
-points to test when distance weighting helps or hurts.
+\textbf{Distinguish rare groups from outliers.}
+Section~\ref{sec:ablation} compares $D^2$ and uniform proposals on
+fixed inputs. A follow-up could hold the size and separation of a
+small, coherent group fixed while adding progressively more isolated
+points. Recording which proposals survive and whether a center reaches
+the small group would show when distance weighting spends its budget
+on outliers. The experiment should also report the cost on the original
+points to separate improvements on the group from fitting the added noise.
 
 \textbf{Measure the cost of greedy deletion directly.}
 Keep several partial deletion sets at each step and expand the
@@ -209,13 +207,10 @@ the search widths on larger cases at equal end-to-end time. A
 smaller per-trial gap is practically valuable only if it compensates
 for the additional search time.
 
-\textbf{Test whether lower cost yields more meaningful groups.}
-The planned evaluation on labeled handwritten digits can compare
-inertia with Hungarian-matched accuracy, normalized mutual
-information and adjusted Rand index on the same runs. Digit labels
-provide a concrete external reference, while different handwriting
-styles can still form distinct geometric groups within a digit.
-Using labels only for evaluation preserves the unsupervised setup.
-A disagreement between the rankings would show where better
-optimization of~\eqref{eq:objective} and better agreement with
-digit identities diverge.
+\textbf{Study the role of handwriting style.}
+Section~\ref{sec:digits} fixes $k=10$, which allows just one cluster
+per digit under one-to-one matching. A digit can have several writing
+styles and two digits can share a similar outline. Varying $k$ and
+examining the digit composition of the clusters that split would
+test this explanation. Adjusted Rand index and normalized mutual
+information still permit comparisons when $k$ differs from ten.

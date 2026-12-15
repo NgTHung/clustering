@@ -1,9 +1,32 @@
 \section{Conclusion}
 
-Multi-swap seeding trades more work per local-search round for the
-ability to revise several centers together. The planned experiments
-measure the effect of this trade-off both before and after Lloyd
-refinement. \todo{Summarize the measured gains and reproduction gaps,
-the effect of distance-weighted sampling, and the extent to which
-cost improvements agree with label-based scores on handwritten digits.
-Discuss practical constraints and one follow-up supported by the results.}
+Our reproduction supports the paper's finding that larger proposal
+batches can improve the starting centers. Much of that advantage
+disappeared after ten Lloyd updates. On KDD-BIO, the best mean
+post-refinement improvement over plain KM++ was less than 1\%.
+For an application that will run Lloyd anyway, the final partition
+and the time spent obtaining it are the useful comparison.
+
+The hardest discrepancy to diagnose was the gap in raw costs.
+It appeared even for plain KM++. Matching inputs and random draws
+with the authors' code helped separate implementation differences
+from preprocessing choices. Keeping extra columns moved the raw
+costs closer to the published curves, but including a class label
+changes the clustering problem. We therefore base our conclusions
+on the feature-only matrices. The unavailable original seeds and
+uncertain KDD-BIO inputs still limit exact reproduction.
+
+The ablation suggests a practical reason to evaluate candidates
+together. The two rules usually agreed on the same batch, yet the
+joint rule could process substantially more batches in the available
+time. Distance weighting helped early and lost its average lead as
+the search continued. A useful follow-up is to switch to uniform
+draws when few proposed centers survive. The switch threshold should
+be chosen on separate data and compared with both fixed samplers
+and multiple KM++ restarts under a common budget including Lloyd.
+
+On Optdigits, matching the candidate budget removed the mean
+cost advantage of multi-swap over single-swap. Digit agreement
+still favored multi-swap on average. A lower squared-distance cost
+alone cannot establish that a partition captures the categories a
+user cares about.

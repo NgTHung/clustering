@@ -25,7 +25,7 @@ Table~\ref{tab:notation} lists the symbols.
     \midrule
     $P\subset\mathbb{R}^d$, $n$, $d$ & Input points, $n=|P|$, dimension $d$ \\
     $x$ & A generic input point, $x\in P$ \\
-    $k$, $p$ & Number of centers; number of centers swapped per step \\
+    $k$, $p$, $b$ & Number of centers, candidate draws per step and distinct proposed locations \\
     $\|\cdot\|$ & Euclidean norm \\
     $\mu(Q)$ & Mean $\frac{1}{|Q|}\sum_{x\in Q}x$ of a finite set $Q$ \\
     $A[x]$ & Center of $A$ closest to $x$ (ties broken arbitrarily) \\
@@ -134,14 +134,16 @@ component does, why the method needs it and how it works.
     \State $C\gets$ \Call{KMeansPP}{$P,k$}
       \Comment{$D^2$ seeding, Sec.~\ref{sec:comp-seeding}}
     \For{$t=1,\dots,T$}
+      \If{$\mathrm{cost}(P,C)=0$} \State \Return $C$ \EndIf
       \State draw $q_1,\dots,q_p$ i.i.d.\ from~\eqref{eq:d2} under $C$
-      \State $\mathrm{In}\gets\{q_1,\dots,q_p\}$;\ $U\gets C\cup\mathrm{In}$
+      \State $\mathrm{In}\gets\{q_1,\dots,q_p\}$, $b\gets|\mathrm{In}|$
+      \State $U\gets C\cup\mathrm{In}$
       \If{rule $=\textsc{Exhaustive}$}
-        \State $\mathrm{Out}\gets\arg\min_{R\subseteq U,\,|R|=p}
+        \State $\mathrm{Out}\gets\arg\min_{R\subseteq U,\,|R|=b}
           \mathrm{cost}(P,U\setminus R)$
       \Else
         \State $\mathrm{Out}\gets\emptyset$
-        \For{$j=1,\dots,p$}
+        \For{$j=1,\dots,b$}
           \State $c^\ast\gets\arg\min_{c\in U\setminus\mathrm{Out}}
             L_{U\setminus\mathrm{Out}}(c)$ \Comment{Eq.~\eqref{eq:removal-cost}}
           \State $\mathrm{Out}\gets\mathrm{Out}\cup\{c^\ast\}$
@@ -168,7 +170,7 @@ component does, why the method needs it and how it works.
     \node[box] (data) {Scale numeric features};
     \node[box, below=of data] (seed) {Initialize $k$ centers with KM++};
     \node[box, below=of seed] (sample) {Propose $p$ points using $D^2$};
-    \node[box, below=of sample] (remove) {Remove $p$ centers from $U=C\cup\mathrm{In}$};
+    \node[box, below=of sample] (remove) {Remove $|\mathrm{In}|$ centers from $C\cup\mathrm{In}$};
     \node[box, below=of remove] (accept) {Keep trial if its cost drops};
     \node[box, below=of accept] (output) {Return centers or refine with Lloyd};
     \draw[flow] (data) -- (seed);
@@ -220,10 +222,12 @@ of a whole batch is the product of the per-draw probabilities.
 
 \textit{How.} After one $O(n)$ pass to build prefix sums of
 $\mathrm{cost}(x,C)$, each draw is a binary search over the cumulative
-weights. A batch costs $O(n+p\log n)$. Because the draws are with
-replacement, $\mathrm{In}$ may contain duplicates, and we treat $U$ as a
-multiset. A duplicate center covers no new points. Its removal loss is zero,
-and greedy deletion can drop it at no cost.
+weights. Sampling costs $O(n+p\log n)$. Draws are with replacement.
+Our implementation keeps the first occurrence of each distinct proposed
+location. If the $p$ draws yield $b$ locations, we add $b$ centers and
+remove $b$, preserving $k$. Repeats still consume the draw budget.
+The following formulas use $b=p$ for clarity. For repeated draws,
+replace $p$ by $b$ in the pool size and deletion count.
 
 \subsubsection{Exhaustive swap selection (MSLS)}
 
@@ -313,7 +317,7 @@ Each term is the extra cost a point pays when its center disappears and it
 moves to its runner-up. Points served by other centers are unaffected, so
 $\mathrm{cost}(P,U\setminus\{c\})=\mathrm{cost}(P,U)+L_U(c)$ holds exactly.
 MSLS-G deletes $c^\ast=\arg\min_c L_U(c)$, sets $U\gets U\setminus\{c^\ast\}$,
-recomputes the losses, and repeats $p$ times (lines~8--11 of
+updates the losses, and repeats $p$ times (greedy branch of
 Algorithm~\ref{alg:msls}).
 
 \textit{Why.} Exhaustive search costs $\Theta(k^p)$ subset evaluations per
@@ -342,9 +346,9 @@ $\eta_p^2+\delta$ is reached, later steps cannot lose it. Exhaustive removal
 can always fall back to the current $C$, but greedy removal cannot. The
 explicit test matters for MSLS-G, whose trial set may be worse than $C$.
 
-\textit{How.} The test uses the exact cost~\eqref{eq:cost}. With cached
-distances to $U$, the trial cost is the sum of $d_1^{C'}(x)$ over all points,
-which takes $O(n)$ time once the deletions are known.
+\textit{How.} The test uses the exact cost~\eqref{eq:cost}. Our code
+gathers the $k$ surviving columns from the distance matrix and sums
+their row minima. This final check takes $O(nk)$ time.
 
 \subsubsection{Averaged candidate centers (Section~4 of the paper)}
 \label{sec:comp-average}
@@ -691,8 +695,8 @@ papers.
     MSLS (Theorem~3) & $O(k^p\log\log k)$ $p$-swaps
       & $\widetilde O(ndk^{p-1})$ & $\widetilde O(ndk^{2p})$ & $O(nk)$ sorted dictionaries \\
     MSLS, direct$^\dagger$ & $T$ $p$-swaps, cached distances
-      & $O\bigl(npd+nk\binom{k+p}{p}\bigr)$ & $O\bigl(T\,nk\binom{k+p}{p}\bigr)$ & $O(n(k+p))$ \\
-    MSLS-G$^\dagger$ & $T$ $p$-swaps, cached distances
+      & $O\bigl(npd+nk\binom{k+p}{p}\bigr)$ & $O\bigl(T(npd+nk\binom{k+p}{p})\bigr)$ & $O(n(k+p))$ \\
+    MSLS-G, direct$^\dagger$ & $T$ $p$-swaps, cached distances
       & $O\bigl(np(d+k+p)\bigr)$ & $O\bigl(T\,np(d+k+p)\bigr)$ & $O(n(k+p))$ \\
     Averaged MSLS (Theorem~12) & $p=\Theta(1/\varepsilon)$
       & $nd\log^{O(1/\varepsilon)}\!\Delta\,2^{\mathrm{poly}(1/\varepsilon)}$
@@ -719,37 +723,35 @@ the proof of Theorem~12. It omits the $k^{O(1/\varepsilon)}$ factor for
 enumerating $\mathrm{Out}$, which fits within the $k^{O(\varepsilon^{-2})}$
 factor of~\eqref{eq:thm12}.
 
-\textbf{MSLS-G.} The paper gives no bound for MSLS-G, so we derive one for
-the implementation we plan to use. It keeps an $n\times(k+p)$ matrix of
-squared distances from every point to every center in $U$.
-\begin{enumerate}
-  \item Sampling $p$ candidates from prefix sums takes $O(n+p\log n)$.
-  \item Distances from all points to the $p$ new candidates take $O(npd)$.
-  \item Each of the $p$ greedy deletions recomputes $d_1^U$, $d_2^U$ and
-    the losses~\eqref{eq:removal-cost} in $O(n(k+p))$, which gives
-    $O(np(k+p))$ for all deletions.
-  \item The trial cost is $\sum_x d_1^{C'}(x)$ in $O(n)$ time, and an
-    accepted swap only overwrites matrix columns.
-\end{enumerate}
-One step thus costs $O(np(d+k+p))$, compared with $O(nkd)$ for a Lloyd
-iteration. The first term, $npd$, is a fraction $p/k$ of a Lloyd iteration
-and dominates when $d$ is large. The second term, $np(k+p)$, does not depend
-on $d$. On low-dimensional data such as RNA ($d=8$) the greedy bookkeeping
-becomes the main cost. This fits the paper's remark that 15 MSLS-G steps with
-$p=10$ are cheaper than 10 Lloyd iterations on every dataset except RNA.
-Keeping only the two nearest centers of each point would cut the memory to
-$O(n)$. The worst-case time stays the same, though: deleting a point's
-nearest or second-nearest center forces a rescan of its $k+p$ distances.
+\textbf{Greedy removal in our implementation.}
+The direct MSLS-G row in Table~\ref{tab:complexity} assumes a fresh scan
+of the pool for each deletion. Our implementation instead caches the
+$n\times k$ distances and computes $b$ new columns in $O(nbd)$ time.
+For $m=k+b$, sorting each row of the expanded matrix once costs
+$O(nm\log m)$ under comparison sorting. The first two entries give the
+nearest centers. Each deletion aggregates losses in $O(n+m)$ time.
+Only points whose first or second choice disappears need to advance
+through their sorted lists. Each list advances at most $m$ positions
+over the entire round. Gathering the survivors takes another $O(nk)$.
+For $1\le p\le k\le n$, the resulting upper bound per round is
+\begin{equation}
+  O\bigl(npd+n(k+p)\log(k+p)\bigr).
+  \label{eq:implementation-time}
+\end{equation}
+This includes drawing and deduplicating the candidates. Both the
+distances and the rank arrays use $O(n(k+p))$ additional storage,
+apart from the center coordinates and the recorded trajectory.
+For RNA at $k=25$ and $p=7$, a single full pool of double-precision
+distances occupies about 119~MiB. The rank arrays, previous distances
+and temporary copies increase the actual peak.
 
-\textbf{Comparison with earlier methods.} KM++ and one Lloyd iteration both
-cost $O(nkd)$. SSLS adds $O(k\log\log k)$ steps of $O(nkd)$ each. Exhaustive
-MSLS is polynomial for constant $p$, but its time grows like $k^{2p}$ and it
-becomes impractical beyond small $p$. With the same distance cache, an SSLS
-step costs $O(n(d+k))$ and an MSLS-G step about $p$ times as much, with no
-enumeration at all. That is why the experiments can afford $p=10$. The
-averaged variant improves the ratio to $9+\varepsilon$ and has a better
-dependence on $k$ than the discretized local search of Kanungo et
-al.~\cite{kanungo2004localsearch}, but both remain far too slow to run.
-\todo{Measure wall-clock time per step and peak memory for KM++, SSLS and
-MSLS-G on both datasets and compare them with the bounds in
-Table~\ref{tab:complexity}.}
+\textbf{Comparison with earlier methods.}
+Our SSLS run uses the same routine with $p=1$ and therefore pays for
+one sort per candidate. MSLS-G shares a sort across a batch, whereas
+exhaustive MSLS considers $\binom{k+p}{p}$ removal sets when all
+locations differ. KM++ and one Lloyd iteration each take $O(nkd)$
+time. The streaming Lloyd bound in Table~\ref{tab:complexity} assumes
+one assignment per point is stored. Our vectorized assignment
+materializes the $n\times k$ distance matrix, trading $O(nk)$ storage
+for a simple row-wise minimum. These differences motivate measuring
+both equal-round and equal-time performance in Section~\ref{sec:experiments}.

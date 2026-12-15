@@ -11,6 +11,7 @@
 \usepackage{booktabs,tabularx}
 \usepackage{cite}
 \usepackage{graphicx}
+\usepackage{placeins}
 \usepackage{tikz}
 \usetikzlibrary{arrows.meta,positioning,calc,shapes.misc}
 \usepackage{pgfplots}
@@ -19,13 +20,11 @@
 \usepackage{algpseudocode}
 \usepackage[hidelinks]{hyperref}
 
-\newcommand{\todo}[1]{\textit{[#1]}}
 % Restated result from the paper, labelled with the paper's own numbering.
 \newenvironment{paperresult}[1]%
   {\par\smallskip\noindent\textbf{#1.}\ \itshape\ignorespaces}%
   {\par\smallskip}
 
-% Fill in the group ID and member names and student IDs.
 \title{Reproducing Multi-Swap $k$-Means++}
 \author{\IEEEauthorblockN{[Group ID]}
 \IEEEauthorblockA{[Names and student IDs]\\
@@ -35,20 +34,32 @@ Data Mining}}
 \maketitle
 
 \begin{abstract}
-Multi-Swap $k$-Means++ extends $k$-means++ seeding by proposing several
-center changes at a time. This report studies the method of Beretta
-et al.~\cite{beretta2023multiswap}. We implemented its greedy variant
-and reproduced two experiments on KDD-BIO and RNA. After 50 rounds,
-the normalized costs differed from the plotted means by 1.0--2.6\%
-using the feature columns described in the paper. After ten Lloyd
-updates, the best mean costs came from seven-candidate swaps and
-improved on plain KM++ initialization by 0.9\% on KDD-BIO and 3.9\%
-on RNA. Raw costs were 16.7--22.7\% below the published curves.
-We examine how the choice of input columns affects this gap and
-compare both implementations on identical samples. We also propose replacing
-distance-weighted candidate sampling with uniform sampling and evaluating
-the methods on handwritten digits.
-\todo{Add the ablation and digit clustering results after running those experiments.}
+Can a clustering algorithm improve a poor initial choice of centers
+by replacing several of them together? We studied Multi-Swap
+$k$-Means++ by Beretta et al.~\cite{beretta2023multiswap},
+implemented the greedy search in Python and reproduced two experiments
+on KDD-BIO and RNA. We distinguish the approximation guarantees for
+exhaustive search from the behavior of the greedy rule used in the
+experiments. Across five paired starts, normalized costs after 50
+rounds differed from the plotted means by 1.0--2.6\%. In the separate
+refinement experiment, seven-candidate swaps followed by ten Lloyd
+updates reduced mean cost relative to plain $k$-means++ with Lloyd by
+0.9\% on KDD-BIO and 3.9\% on RNA. Raw costs were 16.7--22.7\%
+below the published curves. The two implementations agreed on matched
+inputs and random draws. Including additional input columns narrowed
+the raw-cost gap, although one variant uses class labels and is
+unsuitable for an unsupervised evaluation.
+We then varied the sampling distribution and the way candidates
+are evaluated on eight datasets. Distance weighting gave a stronger
+first round on seven datasets. At 350 draws, uniform sampling gave
+lower mean cost on seven. Joint evaluation completed more rounds
+under a shared time limit and gave the best mean cost on every dataset
+under that limit. Finally, on 30 paired Optdigits starts, multi-swap
+reduced mean cost by 27.71\% before Lloyd and 2.20\% afterward relative
+to plain seeding. At equal draws, single-swap achieved slightly lower
+cost while multi-swap achieved higher mean agreement with digit labels.
+The choice of budget and the evaluation criterion both affect which
+method appears preferable.
 \end{abstract}
 
 \begin{IEEEkeywords}
@@ -59,6 +70,7 @@ clustering, $k$-means++, local search, experimental reproduction
 \input{sections/02-method}
 \input{sections/03-critical-analysis}
 \input{sections/04-experiments}
+\FloatBarrier
 \input{sections/05-conclusion}
 
 \bibliographystyle{IEEEtran}

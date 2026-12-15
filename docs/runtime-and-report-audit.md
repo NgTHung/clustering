@@ -2,6 +2,8 @@
 
 15 December 2026 · main at `fb337a8` · supplied *Phân cụm và ứng dụng* brief
 
+> **Follow-up on this branch.** This audit records the starting point. The full eight-dataset notebook subsequently completed in 46m 43s. The [paired results](../verification/ablation_paired.csv) and [30-seed Optdigits results](../verification/optdigits.csv) now accompany the revised [report](../Report.pdf). The team will fill in the roster, contributions and public W&B links separately.
+
 **Budget 45–50 minutes for the outstanding eight-dataset ablation, or about two hours for notebooks 01–04 in sequence.** The report already contains the core reproduction. The largest gaps are interpreting the ablation, completing a new-dataset case study and preparing the public evidence.
 
 ## Runtime on the current laptop
