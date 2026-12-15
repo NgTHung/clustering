@@ -26,7 +26,12 @@ P = 7
 
 
 def propose(points, nearest, uniforms, sampling):
-    """Map shared uniforms to a frozen distribution of squared distances or positive rows."""
+    """Return distinct proposed rows in first-draw order.
+
+    Draw from points using the supplied uniform variates. The distribution
+    stays fixed within a batch. D weights rows by nearest squared distance,
+    while U samples equally among rows with positive distance.
+    """
     if sampling not in ("D", "U"):
         raise ValueError(sampling)
     weights = nearest if sampling == "D" else nearest > 0
@@ -40,7 +45,12 @@ def propose(points, nearest, uniforms, sampling):
 
 
 def evaluate(points, centers, distances, batch, strategy):
-    """Evaluate a frozen batch without mutating inputs. Return centers, distances and accepts."""
+    """Evaluate a frozen candidate batch against the current centers.
+
+    Use the cached point-to-center distances for joint (J) or sequential
+    (S) deletion. Return updated centers, distances and acceptance count
+    without mutating the initial state.
+    """
     return _evaluate_batch(points, centers, distances, batch, strategy)[:3]
 
 
@@ -67,7 +77,12 @@ def _evaluate_batch(points, centers, distances, batch, strategy):
 
 
 def search(points, initial, draws, variant, checkpoints):
-    """Run a trajectory and replay each selected pre-round state with the other evaluator."""
+    """Search from initial centers on points using one row of draws per round.
+
+    The variant selects a sampler (D/U) and evaluator (J/S). At each
+    zero-based checkpoint replay the batch with the other evaluator.
+    Return centers, per-round observations and matched replay records.
+    """
     centers = initial.copy()
     distances = _distances(points, centers)
     nearest = distances.min(axis=1)
@@ -97,7 +112,11 @@ def search(points, initial, draws, variant, checkpoints):
 
 
 def quality(points, centers, sample, labels):
-    """Compute internal scores and, for labeled benchmarks, permutation-invariant agreement."""
+    """Score assignments to centers, using sample indices for Silhouette.
+
+    Return internal metrics for points and, when reference labels are
+    supplied, Hungarian accuracy, adjusted Rand index and normalized MI.
+    """
     result = _cluster_quality(points, centers, sample)
     if labels is not None:
         predicted, _ = assign(points, centers)
@@ -117,7 +136,13 @@ def effects(values):
 
 
 def run_seed(points, labels, sample, k, seed, rounds, updates, checkpoints, *, dataset_index=0):
-    """Pair all four variants on one KM++ state and stream of uniform variates."""
+    """Compare all variants from the same k centers and uniform draws.
+
+    Fit on points with the given seed, search rounds, Lloyd updates and
+    replay checkpoints. Use optional labels and sample indices for scoring.
+    The dataset index randomizes execution order reproducibly. Return
+    DataFrames of trajectories, matched decisions, endpoints and effects.
+    """
     initial = kmeans_plusplus(points, k, seed=seed)
     baseline = lloyd(points, initial, updates)
     start, reference = baseline.costs[[0, -1]]
@@ -153,7 +178,11 @@ def run_seed(points, labels, sample, k, seed, rounds, updates, checkpoints, *, d
 
 
 def run(profile, data_dir, output_dir):
-    """Run eight real datasets and write a completion manifest after all tables succeed."""
+    """Cache eight inputs in data_dir and return the completed output folder.
+
+    The paper profile uses full inputs and smoke uses 512 rows per dataset.
+    The tables and completion manifest live under output_dir/ablation/profile.
+    """
     if profile not in ("smoke", "paper"):
         raise ValueError(profile)
     smoke = profile == "smoke"
