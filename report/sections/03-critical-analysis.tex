@@ -121,11 +121,9 @@ shows how the seeding cost responds to additional swap rounds. The
 second shows how Lloyd responds to the centers from a shorter
 search. The small final difference on KDD-BIO applies to the shorter
 search used in the lower row.
-Estimating how much of the gain Lloyd removes would require the
-cost at the exact point where Lloyd begins for each seed, followed
-by the paired cost after refinement. These measurements would also
-show whether the mean gap comes from consistent small wins or from
-a few unusually good starts.
+To measure how much of the gain survives Lloyd, our reproduction
+compares costs at the start and end of the lower-row protocol using
+the same five starts (Section~\ref{sec:main-results}).
 
 \textbf{The time comparison covers seeding only.}
 Figure~3 compares the local-search variants against the cost of plain
