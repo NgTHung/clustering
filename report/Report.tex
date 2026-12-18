@@ -25,10 +25,22 @@
   {\par\smallskip\noindent\textbf{#1.}\ \itshape\ignorespaces}%
   {\par\smallskip}
 
+% One author: name, student ID and email stacked in a centered column.
+\newcommand{\labauthor}[2]{%
+  \begin{tabular}[t]{@{}c@{}}
+    #1\\
+    {\normalfont\small #2}
+  \end{tabular}}
+
 \title{Reproducing Multi-Swap $k$-Means++}
-\author{\IEEEauthorblockN{[Group ID]}
-\IEEEauthorblockA{[Names and student IDs]\\
-Data Mining}}
+\author{%
+  \IEEEauthorblockN{%
+    \labauthor{Trương Nhật Phát}{24127008}\quad
+    \labauthor{Cao Tiến Thiên}{24127122}\quad
+    \labauthor{Nguyễn Tuấn Hùng}{24127173}\\[8pt]
+  }
+  \IEEEauthorblockA{Faculty of Information Technology, University of Science, VNU-HCM\\
+  Data Mining - Group 3}}
 
 \begin{document}
 \maketitle
