@@ -23,15 +23,17 @@ The report draft is [Report.pdf](Report.pdf). The LaTeX entry point is
 
 ## Reproduce the experiments
 
-Each experiment has a separate Jupyter notebook with explanations and saved outputs. The instructor allowed Jupyter and Google Colab while Molab had a waitlist. The Colab links target public `main`. Until this revision is merged, use the local notebooks for the new experiments. Public W&B project and run links are pending.
+Each experiment has a separate Jupyter notebook with explanations and saved outputs. The instructor allowed Jupyter and Google Colab while Molab had a waitlist. The Colab links target public `main`. Until this revision is merged, use the local notebooks for the new experiments. [Public W&B project](https://forge.coreweave.com/wandb/caotienthien1402-tr-ng-i-h-c-khoa-h-c-t-nhi-n-hqg-hcm/clustering-reproduction/workspace)
 
 | Experiment | Notebook | Colab on main | W&B |
 | --- | --- | --- | --- |
-| Swap costs and times | [01_swap_rounds](notebooks/01_swap_rounds.ipynb) | [Open](https://colab.research.google.com/github/NgTHung/clustering/blob/main/notebooks/01_swap_rounds.ipynb) | Pending |
-| Lloyd refinement | [02_lloyd_refinement](notebooks/02_lloyd_refinement.ipynb) | [Open](https://colab.research.google.com/github/NgTHung/clustering/blob/main/notebooks/02_lloyd_refinement.ipynb) | Pending |
-| Matched author comparison | [03_author_comparison](notebooks/03_author_comparison.ipynb) | [Open](https://colab.research.google.com/github/NgTHung/clustering/blob/main/notebooks/03_author_comparison.ipynb) | Pending |
-| Sampling and swap ablation | [04_sampling_swap_ablation](notebooks/04_sampling_swap_ablation.ipynb) | [Open](https://colab.research.google.com/github/NgTHung/clustering/blob/main/notebooks/04_sampling_swap_ablation.ipynb) | Pending |
-| Optdigits and label agreement | [05_optdigits](notebooks/05_optdigits.ipynb) | [Open](https://colab.research.google.com/github/NgTHung/clustering/blob/main/notebooks/05_optdigits.ipynb) | Pending |
+| Swap costs and times | [01_swap_rounds](notebooks/01_swap_rounds.ipynb) | [Open](https://colab.research.google.com/github/NgTHung/clustering/blob/main/notebooks/01_swap_rounds.ipynb) | [Run](https://forge.coreweave.com/wandb/caotienthien1402-tr-ng-i-h-c-khoa-h-c-t-nhi-n-hqg-hcm/clustering-reproduction/runs/pkg36b93) |
+| Lloyd refinement | [02_lloyd_refinement](notebooks/02_lloyd_refinement.ipynb) | [Open](https://colab.research.google.com/github/NgTHung/clustering/blob/main/notebooks/02_lloyd_refinement.ipynb) | [Run](https://forge.coreweave.com/wandb/caotienthien1402-tr-ng-i-h-c-khoa-h-c-t-nhi-n-hqg-hcm/clustering-reproduction/runs/lzrhqerr) |
+| Matched author comparison | [03_author_comparison](notebooks/03_author_comparison.ipynb) | [Open](https://colab.research.google.com/github/NgTHung/clustering/blob/main/notebooks/03_author_comparison.ipynb) | [Run](https://forge.coreweave.com/wandb/caotienthien1402-tr-ng-i-h-c-khoa-h-c-t-nhi-n-hqg-hcm/clustering-reproduction/runs/utdikbvv) |
+| Sampling and swap ablation | [04_sampling_swap_ablation](notebooks/04_sampling_swap_ablation.ipynb) | [Open](https://colab.research.google.com/github/NgTHung/clustering/blob/main/notebooks/04_sampling_swap_ablation.ipynb) | [Run](https://forge.coreweave.com/wandb/caotienthien1402-tr-ng-i-h-c-khoa-h-c-t-nhi-n-hqg-hcm/clustering-reproduction/runs/iaqf272q) |
+| Optdigits and label agreement | [05_optdigits](notebooks/05_optdigits.ipynb) | [Open](https://colab.research.google.com/github/NgTHung/clustering/blob/main/notebooks/05_optdigits.ipynb) | [Run](https://forge.coreweave.com/wandb/caotienthien1402-tr-ng-i-h-c-khoa-h-c-t-nhi-n-hqg-hcm/clustering-reproduction/runs/hjvus87p) |
+
+The W&B records for 01–03 contain the saved aggregate tables. Run 04 contains the full trajectories, matched decisions, paired effects and convergence plot. Run 05 contains the per-seed Optdigits endpoints.
 
 Experiments 1 and 2 reproduce the two rows of Figure 2 with $k=25$ and five paired seeds (2026–2030). Each method shares the same KM++ centers within a seed. Experiment 1 uses 50 rounds with $p$ in {1, 4, 7, 10} and normalizes by mean initial cost. Experiment 2 uses ten Lloyd updates from KM++ or from the centers after 15 swap rounds. Both experiments run two preprocessing variants:
 
@@ -254,7 +256,7 @@ Install `wandb==0.31.3` in the same environment. Use `--wandb-offline` with each
 .venv/Scripts/python.exe -m verification.extensions --wandb-offline
 ~~~
 
-Offline files stay local. For public submission, sync the verified runs to the same team project, then add the public project URL and per-experiment run links above.
+For future runs, sync the verified offline files to the same team project and update the corresponding link above.
 
 ## Build the report
 
