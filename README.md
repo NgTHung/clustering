@@ -25,13 +25,20 @@ the full experiment on KDD-BIO and RNA.
 The notebooks include saved plots and tables. The Colab links open the
 version on `main`.
 
-| Notebook | Run online | W&B |
-| --- | --- | --- |
-| [01 · Swap costs and times](notebooks/01_swap_rounds.ipynb) | [Open in Colab](https://colab.research.google.com/github/NgTHung/clustering/blob/main/notebooks/01_swap_rounds.ipynb) | [View run](https://forge.coreweave.com/wandb/caotienthien1402-tr-ng-i-h-c-khoa-h-c-t-nhi-n-hqg-hcm/clustering-reproduction/runs/pkg36b93) |
-| [02 · Lloyd refinement](notebooks/02_lloyd_refinement.ipynb) | [Open in Colab](https://colab.research.google.com/github/NgTHung/clustering/blob/main/notebooks/02_lloyd_refinement.ipynb) | [View run](https://forge.coreweave.com/wandb/caotienthien1402-tr-ng-i-h-c-khoa-h-c-t-nhi-n-hqg-hcm/clustering-reproduction/runs/lzrhqerr) |
-| [03 · Compare with the authors' code](notebooks/03_author_comparison.ipynb) | [Open in Colab](https://colab.research.google.com/github/NgTHung/clustering/blob/main/notebooks/03_author_comparison.ipynb) | [View run](https://forge.coreweave.com/wandb/caotienthien1402-tr-ng-i-h-c-khoa-h-c-t-nhi-n-hqg-hcm/clustering-reproduction/runs/utdikbvv) |
-| [04 · Sampling and swap ablation](notebooks/04_sampling_swap_ablation.ipynb) | [Open in Colab](https://colab.research.google.com/github/NgTHung/clustering/blob/main/notebooks/04_sampling_swap_ablation.ipynb) | [View run](https://forge.coreweave.com/wandb/caotienthien1402-tr-ng-i-h-c-khoa-h-c-t-nhi-n-hqg-hcm/clustering-reproduction/runs/iaqf272q) |
-| [05 · Handwritten digits (Optdigits)](notebooks/05_optdigits.ipynb) | [Open in Colab](https://colab.research.google.com/github/NgTHung/clustering/blob/main/notebooks/05_optdigits.ipynb) | [View run](https://forge.coreweave.com/wandb/caotienthien1402-tr-ng-i-h-c-khoa-h-c-t-nhi-n-hqg-hcm/clustering-reproduction/runs/hjvus87p) |
+| Notebook | Run online | W&B dashboard | Direct W&B results (JSON) |
+| --- | --- | --- | --- |
+| [01 · Swap costs and times](notebooks/01_swap_rounds.ipynb) | [Open in Colab](https://colab.research.google.com/github/NgTHung/clustering/blob/main/notebooks/01_swap_rounds.ipynb) | [View run](https://forge.coreweave.com/wandb/caotienthien1402-tr-ng-i-h-c-khoa-h-c-t-nhi-n-hqg-hcm/clustering-reproduction/runs/pkg36b93) | [Comparison](https://api.wandb.ai/files/caotienthien1402-tr-ng-i-h-c-khoa-h-c-t-nhi-n-hqg-hcm/clustering-reproduction/pkg36b93/media/table/comparison_0_dddf9b6c7b33f90b7212.table.json) |
+| [02 · Lloyd refinement](notebooks/02_lloyd_refinement.ipynb) | [Open in Colab](https://colab.research.google.com/github/NgTHung/clustering/blob/main/notebooks/02_lloyd_refinement.ipynb) | [View run](https://forge.coreweave.com/wandb/caotienthien1402-tr-ng-i-h-c-khoa-h-c-t-nhi-n-hqg-hcm/clustering-reproduction/runs/lzrhqerr) | [Comparison](https://api.wandb.ai/files/caotienthien1402-tr-ng-i-h-c-khoa-h-c-t-nhi-n-hqg-hcm/clustering-reproduction/lzrhqerr/media/table/comparison_0_07659d3fb69b1a8a8e87.table.json) |
+| [03 · Compare with the authors' code](notebooks/03_author_comparison.ipynb) | [Open in Colab](https://colab.research.google.com/github/NgTHung/clustering/blob/main/notebooks/03_author_comparison.ipynb) | [View run](https://forge.coreweave.com/wandb/caotienthien1402-tr-ng-i-h-c-khoa-h-c-t-nhi-n-hqg-hcm/clustering-reproduction/runs/utdikbvv) | [1% sample](https://api.wandb.ai/files/caotienthien1402-tr-ng-i-h-c-khoa-h-c-t-nhi-n-hqg-hcm/clustering-reproduction/utdikbvv/media/table/author_matched_summary_0_c7ea0dc6f84a20b63e2f.table.json) ? [Full-input check](https://api.wandb.ai/files/caotienthien1402-tr-ng-i-h-c-khoa-h-c-t-nhi-n-hqg-hcm/clustering-reproduction/utdikbvv/media/table/author_full_input_summary_0_e124b0a18b49d0f23838.table.json) |
+| [04 · Sampling and swap ablation](notebooks/04_sampling_swap_ablation.ipynb) | [Open in Colab](https://colab.research.google.com/github/NgTHung/clustering/blob/main/notebooks/04_sampling_swap_ablation.ipynb) | [View run](https://forge.coreweave.com/wandb/caotienthien1402-tr-ng-i-h-c-khoa-h-c-t-nhi-n-hqg-hcm/clustering-reproduction/runs/iaqf272q) | [Paired effects](https://api.wandb.ai/files/caotienthien1402-tr-ng-i-h-c-khoa-h-c-t-nhi-n-hqg-hcm/clustering-reproduction/iaqf272q/media/table/paired_4_2dd7478cc70a0bbd0221.table.json) ? [Trajectories](https://api.wandb.ai/files/caotienthien1402-tr-ng-i-h-c-khoa-h-c-t-nhi-n-hqg-hcm/clustering-reproduction/iaqf272q/media/table/trajectory_0_52ab9bc66d5b2a0bae74.table.json) |
+| [05 · Handwritten digits (Optdigits)](notebooks/05_optdigits.ipynb) | [Open in Colab](https://colab.research.google.com/github/NgTHung/clustering/blob/main/notebooks/05_optdigits.ipynb) | [View run](https://forge.coreweave.com/wandb/caotienthien1402-tr-ng-i-h-c-khoa-h-c-t-nhi-n-hqg-hcm/clustering-reproduction/runs/hjvus87p) | [Per-seed endpoints](https://api.wandb.ai/files/caotienthien1402-tr-ng-i-h-c-khoa-h-c-t-nhi-n-hqg-hcm/clustering-reproduction/hjvus87p/media/table/endpoints_0_2e738779e9039fb40c56.table.json) |
+
+The project and runs are public. If the Forge dashboard fails to load,
+use **Direct W&B results** to open or download the recorded tables without
+signing in. GitHub also hosts the saved notebook outputs and the
+[Figure 2 summary](verification/figure_2.csv),
+[ablation comparisons](verification/ablation_paired.csv), and
+[Optdigits results](verification/optdigits.csv).
 
 W&B runs 01 to 03 contain summary tables. Run 04 includes the swap trajectories
 and decisions. Run 05 includes the results for each seed.
