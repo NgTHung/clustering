@@ -14,6 +14,7 @@ from src.model import kmeans_plusplus
 from src.reproduction import METHODS, PAPER_SEEDS, QUALITY_METRICS, _comparison
 from src.compare_author import AUTHOR_COMMIT
 from src.data import EXPECTED_SHAPES, load_features
+from verification.tracking import log_run
 
 RAW_SHA256 = {
     "kdd-bio": "d36e01999cdb8e3f5005ad909c23060edc28363f590fa7ed664b56f9d6c06a6f",
@@ -100,24 +101,34 @@ def verify_author(folder, full):
 
 
 def log_offline(root):
-    """Save the validated results locally for a later W&B sync."""
-    import wandb
-
-    folders = [root / "paper" / phase / dataset / variant / "run.json"
-               for phase in ("swaps", "lloyd") for dataset, variant in EXPECTED_SHAPES]
-    folders.extend(root / name / "run.json" for name in ("author-matched", "author-full-check"))
-    for manifest in folders:
-        folder = manifest.parent
-        config = json.loads(manifest.read_text(encoding="utf8"))
-        name = "-".join(folder.relative_to(root).parts)
-        with wandb.init(project="clustering-reproduction", mode="offline", dir=str(root.resolve()),
-                        name=name, config=config, save_code=False) as run:
-            for filename in ("comparison", "trajectory", "endpoints", "timings"):
-                path = folder / f"{filename}.csv"
-                if path.exists():
-                    run.log({filename: wandb.Table(dataframe=pd.read_csv(path))})
+    """Export one W&B run per notebook, retaining each configuration and seed."""
+    for notebook, phase in (("01_swap_rounds", "swaps"), ("02_lloyd_refinement", "lloyd")):
+        config = {}
+        images = {}
+        tables = {key: [] for key in ("comparison", "trajectory", "endpoints", "curves")}
+        for dataset, variant in EXPECTED_SHAPES:
+            folder = root / "paper" / phase / dataset / variant
+            key = f"{dataset}-{variant}"
+            config[key] = json.loads((folder / "run.json").read_text(encoding="utf8"))
+            for filename, frames in tables.items():
+                frame = pd.read_csv(folder / f"{filename}.csv")
+                frames.append(frame.assign(dataset=dataset, preprocessing=variant))
             if (folder / "curves.png").exists():
-                run.log({"curves": wandb.Image(str(folder / "curves.png"))})
+                images[f"curves_{key}"] = folder / "curves.png"
+        log_run(root, notebook, {"notebook": notebook, "configurations": config},
+                {key: pd.concat(frames, ignore_index=True) for key, frames in tables.items()}, images)
+
+    notebook = "03_author_comparison"
+    config = {}
+    tables = {key: [] for key in ("comparison", "trajectory", "timings")}
+    for protocol in ("author-matched", "author-full-check"):
+        folder = root / protocol
+        config[protocol] = json.loads((folder / "run.json").read_text(encoding="utf8"))
+        for filename, frames in tables.items():
+            frame = pd.read_csv(folder / f"{filename}.csv")
+            frames.append(frame.assign(protocol=protocol))
+    log_run(root, notebook, {"notebook": notebook, "configurations": config},
+            {key: pd.concat(frames, ignore_index=True) for key, frames in tables.items()})
 
 
 def check_lloyd(dataset, data_dir, digest, costs):

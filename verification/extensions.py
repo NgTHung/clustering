@@ -12,6 +12,7 @@ from src.benchmarks import BENCHMARKS, CHECKSUMS
 from src.data import EXPECTED_SHAPES
 from src.reproduction import QUALITY_METRICS
 from verification.figure_2 import RAW_SHA256
+from verification.tracking import log_run
 
 
 def _coverage(frame, **levels):
@@ -173,17 +174,11 @@ def verify(root):
 
 def log_offline(root, tables):
     """Write verified tables to two local W&B runs under root without publishing."""
-    import wandb
-
-    for name, (config, frames) in tables.items():
-        with wandb.init(project="clustering-reproduction", mode="offline", dir=str(root.resolve()),
-                        name=name, config=config, save_code=False) as run:
-            for key, frame in frames.items():
-                run.log({key: wandb.Table(dataframe=frame.astype(object).where(frame.notna(), None))})
-            if name == "ablation":
-                plot = root / name / "paper" / "convergence.png"
-                if plot.exists():
-                    run.log({"convergence": wandb.Image(str(plot))})
+    for name, notebook in (("ablation", "04_sampling_swap_ablation"), ("optdigits", "05_optdigits")):
+        config, frames = tables[name]
+        plot = root / name / "paper" / "convergence.png"
+        images = {"convergence": plot} if name == "ablation" and plot.exists() else {}
+        log_run(root, notebook, {"notebook": notebook, **config}, frames, images)
 
 
 if __name__ == "__main__":

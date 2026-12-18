@@ -101,6 +101,30 @@ The repository includes the saved [Figure 2 summary](verification/figure_2.csv),
 You can run the unit tests independently with
 `.venv/Scripts/python.exe -m unittest discover -s tests`.
 
+### Publish per-seed W&B results
+
+The public runs for notebooks 01–03 contain aggregate results. To add
+the per-seed tables to the submission project, export them from an
+existing paper-profile run. `--root` must contain `paper/`,
+`author-matched/`, and `author-full-check/`.
+
+```powershell
+uv pip install --python .venv/Scripts/python.exe wandb==0.31.3
+.venv/Scripts/python.exe -m verification.figure_2 --root '<saved results root>' --wandb-offline
+```
+
+Sync each of the three printed run folders with a team account. If the
+offline runs already exist, use their folders directly.
+
+```powershell
+.venv/Scripts/python.exe -m wandb login
+.venv/Scripts/python.exe -m wandb sync --entity caotienthien1402-tr-ng-i-h-c-khoa-h-c-t-nhi-n-hqg-hcm --project clustering-reproduction '<offline run folder>'
+```
+
+Use the new public URLs in the corresponding rows of the experiment
+table and check that each run exposes its configuration and tables.
+The existing runs for notebooks 04–05 already include per-seed results.
+
 ## Group 3
 
 | Member | Student ID | Work |
