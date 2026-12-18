@@ -9,7 +9,7 @@ $k=25$, per-feature min-max scaling, and five repetitions with mean and
 standard deviation. The paper reports $145{,}751$ points with 74
 features for KDD-BIO and $488{,}565$ points with 8 features for RNA.
 KDD-PHY, exhaustive removal on 1\% subsamples, and fixed-deadline
-curves are outside the proposed core scope.
+curves are outside our core scope.
 
 \begin{enumerate}
   \item \textbf{Cost and time over swap rounds.} After KM++ seeding, run
@@ -26,16 +26,18 @@ centers across methods within each seed. Each run manifest records the
 raw file checksum, software versions, and hardware. The implementation
 uses one numerical-library thread and records elapsed wall-clock time
 with separate boundaries for KM++ initialization, swaps, and Lloyd
-updates. Each experiment is a separate Jupyter notebook, and all three
-notebooks were rerun in sequence from fresh kernels.
+updates. Separate notebooks cover the two reproduction experiments,
+the matched implementation check, the ablation and the digit study.
 
 We run two preprocessing variants, both with per-column min-max scaling
 over the full input. The \emph{features} variant follows the paper's
 description. KDD-BIO uses columns 4--77 of \texttt{bio\_train.dat}, and
 RNA uses $X_1$--$X_8$ of OpenML dataset~351 ($488{,}565\times8$). The
-\emph{author} variant reproduces the inputs of the public code. For RNA,
-we ported \texttt{clean\_and\_rescale} from the authors' repository and
-checked that our matrix equals its output exactly. The function parses
+\emph{author} variant tests a possible explanation for the cost gap.
+For RNA, our loader reads the sparse column indices into a dense
+matrix and selects rows with all nine entries. We checked this
+matrix against the output of the authors' \texttt{clean\_and\_rescale}
+and found exact agreement. Their function parses
 the sparse ARFF rows by position, so it keeps the class label $Y$ as a
 ninth column and drops the 698 rows whose encoding omits a zero entry
 ($487{,}867\times9$). The repository contains no KDD-BIO preprocessing.
@@ -114,15 +116,16 @@ greedy deletion rule by recomputing costs after each possible deletion.
 \subsection{Metrics and Relative Deviation}
 
 The main reproduction metric is the $k$-means cost~\eqref{eq:objective}.
-For the top row of Fig.~2, normalize each run by the mean initial KM++
-cost on the same dataset. Compare the bottom row in raw cost units.
-Both are minimized. For the project evaluation also report Silhouette
-(higher is better), Davies--Bouldin (lower is better), and
-Calinski--Harabasz (higher is better). On large datasets use a fixed
-evaluation sample for Silhouette and record its size and seed.
+For the top row of Fig.~2, we divide each cost by the mean initial
+KM++ cost for that dataset and preprocessing choice. The bottom row
+uses raw cost. Both are minimized. We compute Silhouette on a fixed
+sample of 2,000 rows without replacement (seed 314159) and compute
+Davies--Bouldin and Calinski--Harabasz on all rows. Higher Silhouette
+and Calinski--Harabasz and lower Davies--Bouldin indicate better
+internal separation.
 
 Let $m_{\mathrm{paper}}$ and $m_{\mathrm{group}}$ be the published and
-reproduced values at the same checkpoint and scale. Report the absolute
+reproduced values at the same checkpoint and scale. We compute the absolute
 relative deviation as
 \begin{equation}
   e_{\mathrm{rel}}=
@@ -130,9 +133,9 @@ relative deviation as
        {|m_{\mathrm{paper}}|}\times100\%.
   \label{eq:relative-gap}
 \end{equation}
-When $m_{\mathrm{paper}}=0$, report the absolute difference. Compute
-relative deviation only for metrics available at a comparable checkpoint
-in the paper or its underlying data.
+For a zero reference we use the absolute difference. The paper gives
+no reference values for the three internal metrics, so we use them
+only to compare solutions within a preprocessing variant.
 
 \subsection{Main Results and Discrepancy Analysis}
 
@@ -143,14 +146,16 @@ endpoints after 50 swap rounds lie 1.0--2.6\% above the paper, and
 $p=10$ is 17.0\% and 27.3\% below KM++ on KDD-BIO and RNA. The ordering
 of the swap sizes matches Fig.~2 on both datasets. After Lloyd, $p=7$
 gives the lowest mean, but the gain over KM++ narrows to 0.9\% on KDD-BIO
-and 3.9\% on RNA, as in the paper.
+and 3.9\% on RNA. The plotted KDD-BIO minimum instead appears at $p=10$.
+The difference between the plotted $p=7$ and $p=10$ endpoints is
+about 50 cost units, close to our reading precision.
 
 The raw post-Lloyd costs under \emph{features} are 16.7--17.1\% (KDD-BIO)
 and 21.0--22.7\% (RNA) below the plotted values for every seeder. The
 shift already appears for plain KM++, which involves no local search, so
 it cannot come from MSLS-G. Section~\ref{sec:matched-author} shows that
 our code and the authors' code give the same costs on identical inputs.
-The remaining candidate is the input matrix. With the \emph{author}
+We therefore tested sensitivity to the input matrix. With the \emph{author}
 inputs, the raw Lloyd costs fall within 0.2--0.4\% of the paper on
 KDD-BIO and 0.5--1.7\% on RNA. These deviations are comparable to the
 reading precision of the plot and to the seed-to-seed standard deviation,
@@ -159,7 +164,7 @@ agreement points to the input columns as the likely source of the gap.
 The public RNA preprocessing keeps the class label, and the KDD-BIO
 results suggest that the identifier and class columns were retained.
 
-The two variants differ in one respect. On RNA, the \emph{author} inputs
+On RNA, the \emph{author} inputs
 lower the normalized swap endpoints to 0.66--0.76, which is 5.5--6.9\%
 below the paper, whereas the \emph{features} inputs stay within 2.4\%.
 One possible explanation is the binary label column. After scaling, it
@@ -180,13 +185,34 @@ variants, larger swap sizes give lower normalized endpoints. We use
   \label{fig:reproduced-costs}
 \end{figure*}
 
-Mean wall-clock time per swap with \emph{features} increased from 0.1736
-to 0.2810 seconds on KDD-BIO and from 0.3616 to 0.5238 seconds on RNA as
-$p$ rose from 1 to 10. The paper's corresponding ranges were 0.03--0.13
-and 0.12--0.43 seconds. The mean time per KM++-initialized Lloyd update
-was 0.2340 seconds on KDD-BIO and 0.1746 seconds on RNA, versus the
-figure's references of 0.19 and 0.56 seconds. The absolute relative
-time deviations for these swap and Lloyd comparisons span 21.8--478.7\%.
+\begin{table}[tbp]
+  \centering
+  \caption{Seconds per step on feature-only inputs and absolute
+  relative deviation (\%) from the printed Fig.~2 times.
+  Lloyd starts from KM++.}
+  \label{tab:step-times}
+  \footnotesize
+  \setlength{\tabcolsep}{3.5pt}
+  \begin{tabular}{@{}lrrrrrr@{}}
+    \toprule
+    & \multicolumn{3}{c}{KDD-BIO} & \multicolumn{3}{c}{RNA}\\
+    \cmidrule(lr){2-4}\cmidrule(lr){5-7}
+    Step & Paper & Group & $e_{\rm rel}$ & Paper & Group & $e_{\rm rel}$\\
+    \midrule
+    $p=1$  & 0.03 & 0.1736 & 478.7 & 0.12 & 0.3616 & 201.3\\
+    $p=4$  & 0.05 & 0.2068 & 313.7 & 0.23 & 0.4110 & 78.7\\
+    $p=7$  & 0.08 & 0.2691 & 236.3 & 0.32 & 0.4619 & 44.3\\
+    $p=10$ & 0.13 & 0.2810 & 116.1 & 0.43 & 0.5237 & 21.8\\
+    Lloyd  & 0.19 & 0.2340 & 23.2 & 0.56 & 0.1746 & 68.8\\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+Table~\ref{tab:step-times} shows that increasing the number of proposals
+from one to ten increased our time per round by a factor of 1.62 on
+KDD-BIO and 1.45 on RNA. All ten proposals share a single ranking of
+the expanded pool. The largest relative deviation from the paper is
+for a single swap on KDD-BIO, where the reference is only 0.03~s.
 The authors' driver measures CPU time for entire phases. Our wall-clock
 measurements use a separate implementation and machine. The timing
 comparison therefore describes performance under the respective setups.
@@ -265,7 +291,7 @@ number of rows.
   \end{tabular}
 \end{table}
 
-\subsection{Disentangling the Effects of Candidate Sampling and Joint Swap Evaluation in Multi-Swap $k$-Means++}
+\subsection{Candidate Sampling and Joint Swap Evaluation}
 \label{sec:ablation}
 
 Increasing the swap size in Fig.~2 also increases the number of candidate
@@ -305,6 +331,11 @@ unit interval and reserve reference labels for scoring. Seeds 2026,
 $p=7$ after inspecting the earlier Lloyd results, so these comparisons
 are exploratory. Each search uses 50 rounds (350 draws), followed by
 ten Lloyd updates. We also run ten updates directly from KM++.
+The ablation ran on an Intel Core i7-12700H with Python 3.12.13,
+NumPy 2.5.5, SciPy 1.18.1 and scikit-learn 1.9.1. We limited numerical
+libraries to one thread and randomized the order of the four variants
+within each paired start. The laptop also handled other work during
+part of the run, so small elapsed-time differences deserve caution.
 
 \subsubsection{Paired effects}
 For each seed, let $Y_v$ be the cost of variant $v$ after round 50
@@ -319,8 +350,8 @@ evaluation effect $E_J$ and interaction $I$ before averaging over seeds.
 \end{align}
 Positive main effects favor D and J, respectively. Positive $I$ means
 that joint evaluation has a larger advantage under D. We report the
-three paired observations and their mean per dataset. Rounds from a
-single trajectory are dependent.
+mean per dataset and provide all three observations in the accompanying
+paired results file. Rounds from a single trajectory are dependent.
 
 \subsubsection{Matched decisions and refinement}
 After 0, 10, 25 and 40 rounds, we replay the next batch from the same
@@ -344,50 +375,177 @@ scores at both endpoints and Hungarian-matched accuracy, NMI and ARI
 on the six labeled datasets.
 
 \subsubsection{Ablation results}
-Table~\ref{tab:ablation} reserves one row per dataset for the full runs.
-% Fill from results/ablation/paper only. Use search cost / initial per seed
-% in endpoints.csv and the three paired contrasts in effects.csv.
+The ranking of the samplers changes with the search budget.
+Figure~\ref{fig:sampling} averages the normalized trajectories with
+equal weight for each dataset, seed and evaluation rule. After one
+round, $D^2$ gives lower mean cost than uniform sampling on seven
+datasets. RNA is the exception. By round 50, uniform sampling gives
+lower mean cost on seven datasets. Only Unbalance still favors $D^2$
+on average (Table~\ref{tab:ablation}). The early and late results
+address different decisions about when to stop the search.
+
 \begin{table*}[t]
   \centering
   \caption{Round-50 cost relative to each seed's KM++ cost and paired
-  effects over three seeds. Dashes mark pending full-data results.}
+  effects over three seeds. Negative $E_D$ favors uniform proposals.
+  Negative $E_J$ favors sequential evaluation. Effects use unrounded costs.}
   \label{tab:ablation}
   \footnotesize
   \begin{tabular*}{0.94\textwidth}{@{\extracolsep{\fill}}lrrrrrrr@{}}
     \toprule
     Dataset & DJ & DS & UJ & US & $E_D$ & $E_J$ & $I$ \\
     \midrule
-    KDD-BIO & -- & -- & -- & -- & -- & -- & -- \\
-    RNA & -- & -- & -- & -- & -- & -- & -- \\
-    A1 & -- & -- & -- & -- & -- & -- & -- \\
-    A2 & -- & -- & -- & -- & -- & -- & -- \\
-    A3 & -- & -- & -- & -- & -- & -- & -- \\
-    Unbalance & -- & -- & -- & -- & -- & -- & -- \\
-    Segmentation & -- & -- & -- & -- & -- & -- & -- \\
-    Optdigits & -- & -- & -- & -- & -- & -- & -- \\
+    KDD-BIO & 0.8673 & 0.8562 & 0.8589 & 0.8581 & $-0.0032$ & $-0.0059$ & $-0.0104$ \\
+    RNA & 0.7079 & 0.7033 & 0.6990 & 0.7020 & $-0.0051$ & $-0.0008$ & $-0.0077$ \\
+    A1 & 0.4473 & 0.4386 & 0.4181 & 0.4151 & $-0.0263$ & $-0.0059$ & $-0.0057$ \\
+    A2 & 0.4686 & 0.4684 & 0.4342 & 0.4312 & $-0.0358$ & $-0.0015$ & $0.0028$ \\
+    A3 & 0.4514 & 0.4499 & 0.4304 & 0.4287 & $-0.0211$ & $-0.0016$ & $0.0002$ \\
+    Unbalance & 0.4298 & 0.4281 & 0.4393 & 0.4255 & $0.0035$ & $-0.0078$ & $0.0121$ \\
+    Segmentation & 0.6473 & 0.6327 & 0.6151 & 0.6112 & $-0.0269$ & $-0.0092$ & $-0.0107$ \\
+    Optdigits & 0.7091 & 0.7173 & 0.6993 & 0.6979 & $-0.0146$ & $0.0034$ & $0.0097$ \\
     \bottomrule
   \end{tabular*}
 \end{table*}
 
-\todo{Report mean normalized costs and paired effects. Give the
-three seed values for any reversal in the ranking across samplers.}
+\begin{figure}[tbp]
+  \centering
+  \begin{tikzpicture}
+    \begin{axis}[
+      width=\columnwidth, height=5.1cm,
+      xlabel={Search round}, ylabel={Cost / initial cost},
+      xmin=0, xmax=50, ymin=0.55, ymax=1.01,
+      xtick={0,10,20,30,40,50}, ytick={0.6,0.7,0.8,0.9,1},
+      ymajorgrids, grid style={gray!25}, tick label style={font=\scriptsize},
+      label style={font=\footnotesize}, legend pos=north east,
+      legend style={draw=none,font=\footnotesize}]
+      \addplot[blue!75!black,very thick,no marks] table[x=step,y=D,col sep=comma]{figures/sampling_curve.csv};
+      \addlegendentry{$D^2$}
+      \addplot[orange!80!black,very thick,dashed,no marks] table[x=step,y=U,col sep=comma]{figures/sampling_curve.csv};
+      \addlegendentry{Uniform}
+    \end{axis}
+  \end{tikzpicture}
+  \caption{Mean cost relative to the shared KM++ start across eight
+  datasets, three seeds and two evaluation rules per sampler.
+  Each round uses seven draws. Lower values are better.}
+  \label{fig:sampling}
+\end{figure}
 
-% matched.csv and trajectory.csv
-\todo{Report joint wins, ties and sequential wins on matched batches.
-Compare effective swap size and improving-round frequency early and
-late in the search.}
+The average advantage of $D^2$ in the first round is 0.0571
+of the initial cost. At round 50, uniform sampling leads by 0.0162.
+One possible explanation is that distance weighting finds poorly
+covered groups early, then gives little weight to well-covered regions
+where a small adjustment could help. The trajectories show the change
+in ranking but do not identify which locations caused it.
+Unbalance illustrates the uncertainty. Its three $E_D$ values are
+$-0.0015$, $0.0006$ and $0.0113$, so one start accounts for most
+of the positive mean.
 
-% endpoints.csv, summary.csv and convergence.png
-\todo{Compare rankings at equal time and equal draws. Report retention
-after Lloyd, including undefined ratios, and check whether the internal
-scores and label agreement support the cost ranking.}
+\textbf{Does joint evaluation choose better exchanges?}
+At equal draws, sequential evaluation has lower mean cost on seven
+datasets after averaging over samplers. The interaction changes sign
+across datasets. On Optdigits the paired sequential-minus-joint gaps
+under $D^2$ are $0.0061$, $-0.0081$ and $0.0266$ in seed order.
+Under uniform sampling they are $-0.0078$, $-0.0039$ and $0.0074$.
+The mean ranking reverses, but only the first seed changes sign.
+RNA shows the opposite reversal in the means. Its gaps are
+$(-0.0198,0.0036,0.0022)$ under $D^2$ and
+$(0.0215,-0.0145,0.0020)$ under uniform sampling.
+
+When the starting centers and batch are identical, the rules tie
+in 293 of 336 matched decisions (absolute normalized gap at most
+$10^{-12}$). Sequential evaluation wins 32 and joint evaluation wins
+11. A small number of different decisions can send the two searches
+along different paths. Across the 96 searches, the mean number of
+surviving proposals falls from 2.27 in rounds 1--10 to 0.41 in rounds
+41--50. The fraction of improving rounds falls from 84.1\% to 30.9\%.
+The nominal seven draws rarely translate into seven replacements.
+
+\textbf{What changes under a deadline?}
+At the common deadline, UJ has the lowest mean normalized cost on
+seven datasets and DJ on Unbalance. Joint evaluation completes a
+median of 49 rounds under $D^2$ and 50 under uniform sampling,
+compared with 12 and 12.5 for the sequential counterparts. For
+example, on A3, US beats UJ at 350 draws (0.4287 versus 0.4304)
+but trails at equal time (0.7135 versus 0.4314). The cost of ranking
+a new pool for every candidate matters more here than the small
+advantage per batch. These timings depend on the implementation and
+machine. The deadline excludes initialization, replays and Lloyd.
+
+\textbf{What survives Lloyd refinement?}
+All 96 retention ratios are defined. The mean for DJ ranges from
+4.3\% on Segmentation to 25.3\% on A2. On Unbalance all four
+variants end at cost 4.2471 with ARI 1.000. Plain KM++ with Lloyd
+ends at 5.7466 with mean ARI 0.958. On Optdigits, DS attains lower
+mean cost than DJ (14,567 versus 14,631) and better values on all
+three internal scores, yet lower ARI (0.672 versus 0.704). These
+three starts motivate the larger comparison below. They provide
+limited evidence for any general ranking among the four variants.
 
 \subsection{Evaluation on Optical Handwritten Digits}
+\label{sec:digits}
 
-Use UCI Optical Recognition of Handwritten Digits as a candidate
-extension~\cite{alpaydin1998optdigits}. Its $5{,}620$ images are encoded
-by $64$ pixel-block features, with labels for digits 0--9. Compare
-KM++, SSLS, and MSLS-G at $k=10$. Use digit labels only for evaluation.
-Report inertia, Hungarian-matched clustering accuracy, normalized mutual
-information, and adjusted Rand index. Compare their rankings to check
-whether lower inertia also improves agreement with digit identities.
+The paper asks how well the centers fit the points. A second question
+is whether the resulting clusters recover groups that a reader would
+recognize. UCI Optdigits~\cite{alpaydin1998optdigits} provides a label
+for each image, so we can answer both questions on the same partitions.
+We combined the two official splits, scaled each of the 64 pixel-block
+features to $[0,1]$ across all 5,620 images and set $k=10$. Labels
+were reserved for evaluation. The scores describe this collection
+and do not estimate prediction accuracy on unseen digits.
+
+We extended the three paired starts in Section~\ref{sec:ablation} to
+30 (seeds 2026--2055). Within each start all methods share KM++
+centers. We recorded SSLS after 50 and 350 rounds of one trajectory.
+The first checkpoint matches the 50 rounds of MSLS-G and the second
+matches its 350 draws. SSLS updates the sampling weights after each
+accepted swap, unlike the frozen batches in DS. We used separate
+candidate streams indexed by seed and swap size, then applied ten
+Lloyd updates to each of the four starting solutions.
+
+\begin{table}[tbp]
+  \centering
+  \caption{Optdigits means across 30 paired starts. Costs are measured
+  before and after ten Lloyd updates. Accuracy (ACC), normalized mutual
+  information (NMI) and adjusted Rand index (ARI) use the final partition.
+  Parentheses give the number of search rounds.}
+  \label{tab:digits}
+  \footnotesize
+  \setlength{\tabcolsep}{3pt}
+  \begin{tabular}{@{}lrrrrr@{}}
+    \toprule
+    Method & Before & After & ACC & NMI & ARI\\
+    \midrule
+    KM++ & 28242.3 & 14951.8 & .691 & .699 & .575\\
+    SSLS (50) & 22105.7 & 14649.5 & .782 & .741 & .660\\
+    SSLS (350) & 20398.2 & 14593.0 & .800 & .750 & .678\\
+    MSLS-G (50) & 20415.9 & 14623.2 & .811 & .753 & .686\\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\textbf{What survives refinement?}
+In Table~\ref{tab:digits}, MSLS-G reduces mean cost relative to KM++
+by 27.71\% before refinement and 2.20\% afterward. It ends with lower
+cost in 25 of 30 pairs and higher ARI in 29. The standard deviation of
+final cost falls from 385.6 to 71.0. The improvement over plain seeding
+therefore extends to this dataset, although Lloyd closes most of the
+initial gap. Against SSLS at 50 rounds, the 7.64\% advantage shrinks to
+0.18\% and just 16 cost wins.
+
+\textbf{What changes at equal draws?}
+SSLS at 350 rounds achieves the lowest mean final cost, beating
+MSLS-G in 20 pairs. Its mean advantage is only 0.21\% relative to
+SSLS cost. MSLS-G has higher mean scores on all three external
+metrics, yet wins on ARI in only 16 pairs. In six of the ten pairs
+where MSLS-G lowers cost, it also lowers ARI. The two objectives can
+disagree even with the same initial centers and candidate budget.
+
+For example, with seed 2026, SSLS at 350 rounds costs 14,581.5
+versus 14,749.0 for MSLS-G. After one-to-one Hungarian matching,
+the SSLS cluster assigned to digit 8 contains 320 of the 571 images
+of digit 1. The corresponding MSLS-G cluster contains only 11.
+Accuracy rises from 80.3\% to 88.1\% despite the higher geometric
+cost. Squared distance rewards compact groups in pixel space even
+when they mix digit identities. This example illustrates a failure
+mode. The small mean differences at equal draws do not establish
+a general advantage for either search rule.

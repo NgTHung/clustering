@@ -10,7 +10,10 @@ from nbclient import NotebookClient
 
 
 ROOT = Path(__file__).resolve().parents[1]
-NOTEBOOKS = ("01_swap_rounds", "02_lloyd_refinement", "03_author_comparison")
+NOTEBOOKS = (
+    "01_swap_rounds", "02_lloyd_refinement", "03_author_comparison",
+    "04_sampling_swap_ablation", "05_optdigits",
+)
 
 
 def run_notebook_file(path, timeout=None):
@@ -44,7 +47,7 @@ def run_notebook_file(path, timeout=None):
 
 
 def build_archive(path):
-    """Zip the files that the notebooks need on Colab before the repository is public.
+    """Zip the project dependencies and Python sources for use on Colab.
 
     Parameters
     ----------
